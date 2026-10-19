@@ -1209,11 +1209,10 @@ ids (`test_ui_input`), the controls and the on-screen keyboard
 and a toggle held as it is among them), the sound on SDL's dummy output (`test_ui_audio`) and
 the thumbnails (`test_ui_thumbs`). `dxl-shots` (`tools/shots.c`) draws every
 page and dialog, each settings page too, from states it makes up in a
-scratch home, at 1280x720, 1280x800, 1920x1080, 2560x1440 at 1.5, 3840x2160
-at 2 and 960x600, and on the big screen at 1920x1080 and 1280x800, with the
-keyboard, the mouse and four virtual pads, and fails on any diagnostic of
-the kit's: a label cut short, focusables on one another or off the window
-(`test_ui_shots_*`), and on an `--only=<text>` that no shot's name holds;
+scratch home, at the console's one size, the TV's 1280x720 on the big
+screen, with the keyboard, the mouse and four virtual pads, and fails on any
+diagnostic of the kit's: a label cut short, focusables on one another or off
+the window (`test_ui_shots_1280x720big`), and on an `--only=<text>` that no shot's name holds;
 with `--out=<dir>` it writes them as PNGs for review.
 On the desktop's display, `DXL_UI_SCRIPT=<file>` gives the window a script
 of keys, text, controls found by their labels -- given the focus where the
