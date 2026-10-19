@@ -299,46 +299,6 @@ void dxl_game_kill(dxl_game *g) {
 int dxl_game_clean(const dxl_game *g) { return g->ended && g->status == 0; }
 
 
-int dxl_open_url(const char *url) {
-    /* The opener found first: its exec's failure is lost in the grandchild,
-     * and a system without it is told nothing opened. */
-    char *opener = on_path("xdg-open");
-    if (!opener) return -1;
-    /* Two forks, so the opener is nobody's child to wait for. */
-    pid_t pid = fork();
-    if (pid < 0) {
-        free(opener);
-        return -1;
-    }
-    if (pid == 0) {
-        if (fork() == 0) {
-            signal(SIGPIPE, SIG_DFL);   /* the launcher ignores it; the opener and what it opens must not */
-            cloexec_all(-1);
-            execl(opener, "xdg-open", url, (char *)NULL);
-            _exit(127);
-        }
-        _exit(0);
-    }
-    free(opener);
-    waitpid(pid, NULL, 0);
-    return 0;
-}
-
-int dxl_open_path(const char *path) {
-    /* A file URL, its bytes outside the unreserved ones escaped. */
-    char url[4096];
-    size_t n = snprintf(url, sizeof url, "file://");
-    for (const unsigned char *p = (const unsigned char *)path; *p && n + 4 < sizeof url; p++) {
-        if ((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9') ||
-            strchr("/-._~", *p))
-            url[n++] = (char)*p;
-        else
-            n += snprintf(url + n, sizeof url - n, "%%%02X", *p);
-    }
-    url[n] = '\0';
-    return dxl_open_url(url);
-}
-
 /* What a pipe has, onto buf's end (cut at size, NUL-terminated); 0 at the
  * pipe's end. */
 static int take_pipe(int fd, char *buf, size_t size, size_t *got) {

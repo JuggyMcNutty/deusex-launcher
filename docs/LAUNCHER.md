@@ -78,8 +78,7 @@ or not at all, and synced ([the first run](#the-first-run)).
 The launcher's own folder is where `deusex-launcher` is: the engine beside
 it (`DXEngine`, its `.pk3`), `THIRD-PARTY.md` with the notices it names
 (`DXEngine-LICENSE.md`), and `data/`: the window's type (`data/fonts`),
-the app menu's entry
-([the app menu](#the-app-menu)), the engine's renderers and what each needs
+the engine's renderers and what each needs
 of the machine (`renderers.ini`), and `Settings.json`'s defaults
 (`engine-settings.json.default`). That engine is the one played with
 unless another is chosen, on Settings' Launcher page or Home's The
@@ -138,8 +137,8 @@ in `GOG Games`, GOG Galaxy's `Games` and `Games`; Steam's library. A
 Windows Steam in a prefix gives its libraries too, its list's Windows
 paths (`D:\SteamLibrary`) taken where the prefix's `dosdevices` lead, in
 any letter case; a network path (`\\server\share`) is passed over.
-Another is shown by the launcher's folder browser, which a pad works, or
-by the system's folder dialog. The browser reads each folder in a worker of
+Another is shown by the launcher's folder browser, which a pad works. The
+browser reads each folder in a worker of
 the window's, saying it reads until it is done, so a network mount that
 does not answer holds the worker alone: the folder above, Home folder and
 Cancel go on working, and Use this folder waits for the folder's list.
@@ -302,10 +301,9 @@ made of such a mod before still plays it, and Recovery says why it stopped.
   profile, as a new profile's, on the game the profile in use plays, named
   after the mod; Back leaves the one in use as it was. Made, it is the one
   in use.
-- **Browse...** and **The system's dialog...**: a mod's folder anywhere
-  else, listed while the launcher runs, and by its profile from then on;
-  its `System` folder shown instead is taken for the mod's, by either.
-- **The mods folder**: the launcher's, in the desktop's file manager.
+- **Browse...**: a mod's folder anywhere else, listed while the launcher
+  runs, and by its profile from then on; its `System` folder shown instead
+  is taken for the mod's.
 
 A mod's profile is made as the first run makes one
 (`dxl_profile_import_mod`, `src/core/profile.c`), but:
@@ -385,8 +383,8 @@ played, its snapshot; the newest first, one whose info does not read last.
   those of tiles scrolled past let go of the least lately seen first, and
   read again when they come back; the one chosen beside it with when it
   was taken and its size. Show, or Enter or a click on one, shows
-  it whole, Previous and Next stepping through them; Open the folder opens
-  it in the file manager; Delete... puts it in the trash, as a save.
+  it whole, Previous and Next stepping through them; Delete... puts it in
+  the trash, as a save.
 
 The game starts on a save by the engine's start URL, `?loadgame=N` in
 `--url`, which only an engine whose `--version` names `loadgame-url` takes
@@ -456,8 +454,7 @@ network's, as the game's Join LAN screen adds it (the client's LAN speed),
 and `?password=` after that when it asks for one; the launcher's log and
 the last run keep where it went, not the password.
 
-A `deusex://host:port` link, of which the app menu's entry is the handler,
-opens Multiplayer asking whether to join its server; with `--play`, with no
+A `deusex://host:port` link on the command line opens Multiplayer asking whether to join its server; with `--play`, with no
 window, or after another screen's Play that chose no other start, it is
 joined. A second start with one hands it on: the window asks, once nothing
 is half done there -- a dialog, a text being edited or a key being taken,
@@ -555,13 +552,13 @@ to itself; a screen after the game, Recovery, opens it again. Its pages:
 | Welcome, The game, Your profile | [the first run](#the-first-run) |
 | Settings | [the settings](#settings), a tab a page |
 | Profiles | [the profiles](#profiles): use one, a new one, the mods, a copy, a name, delete one |
-| Mods | [the mods](#mods): one's profile used or made, another's folder shown, the mods folder opened |
+| Mods | [the mods](#mods): one's profile used or made, another's folder shown |
 | Saves | [the saves](#saves-and-screenshots): one loaded, one deleted |
-| Screenshots | [the shots](#saves-and-screenshots), a gallery: one shown whole, their folder opened, one deleted |
+| Screenshots | [the shots](#saves-and-screenshots), a gallery: one shown whole, one deleted |
 | Multiplayer | [the servers](#multiplayer): the local network's, the master's and the favourites, sorted and filtered; one joined, with its password; a favourite or not; an address joined |
 | Recovery | how the last run ended and when, the engine's error, its line where the software renderer drew in the chosen one's place, the engine where it does not start, what to do about it, the end of its log, the next run's words; Play, the fix, the log, the defaults, Home, Quit ([Recovery](#recovery)) |
-| The log | the last run's output, the run's before it, or the engine's own log, scrolled by the keys, the wheel or a pad; the file opened |
-| About | the launcher's version, the engine's and its features, the four folders, the libraries and fonts; the app menu's entry, the settings folder opened |
+| The log | the last run's output, the run's before it, or the engine's own log, scrolled by the keys, the wheel or a pad |
+| About | the launcher's version, the engine's and its features, the four folders, the libraries and fonts |
 
 Graphics (`-changevideo`, and an engine's `RELAUNCH` with it) opens
 Settings on its Graphics tab, whose Done is Play: off, the reason beside
@@ -782,8 +779,8 @@ this page shows them, and takes all but Escape.
 
 **Launcher** begins with the engine and the game's folder. The engine:
 its version, or what is wrong with it, and as its choices the launcher's
-own or another, in a folder shown by the launcher's browser or the
-system's dialog, DXEngine in it, checked before it is
+own or another, in a folder shown by the launcher's browser, DXEngine in
+it, checked before it is
 taken (one that finds no `DXEngine.pk3` where the engine looks is said
 to). The game's folder: the profile's install, another chosen on The game.
 
@@ -977,22 +974,6 @@ from the launcher, it plays.
 adds dropped as the engine meets them; saves made with it off load with it
 on, those variables at their defaults. A save names nothing of `DXController.u`.
 
-## The app menu
-
-`deusex-launcher --install-desktop`, or About's button, puts the launcher on
-the desktop's app menu:
-`$XDG_DATA_HOME/applications/io.github.juggymcnutty.DXLauncher.desktop`,
-from `data/`'s template with the launcher's own path, and its icon, our own
-drawing, at 32 to 256 px under `$XDG_DATA_HOME/icons/hicolor`
-(`src/platform/posix/desktop.c`, `src/ui/icon.c`). The window has the same
-id, so the desktop puts the two together; its Big screen action starts it
-with `--big-screen`, and its MimeType makes it the handler of `deusex://`
-links, `update-desktop-database` (where the desktop has it) putting it in
-the applications folder's cache. `--remove-desktop`, or the button again,
-takes them away; nothing else writes them. An entry whose `Exec` names
-another program (a copy of the app moved, deleted or unpacked again
-elsewhere) is not this copy's: About's button then updates it to this one.
-
 ## The game and the launcher
 
 The engine is the launcher's child, started by its words, with no shell
@@ -1138,10 +1119,7 @@ client's channel of its own, a line going to the newest;
 `test_renderers` the renderers the probe and
 the engine's build offer, the probe's answer through its ini and back, every
 GPU's name in it, and the PowerVR's anti-aliasing lock;
-`test_desktop` the app menu's entry, its `Exec` quoted as the spec has it,
-and the `deusex://` links it takes, and `test_desktop_mime_cache` those in
-the MimeType cache, skipped where the desktop has no
-`update-desktop-database`; `test_xdg` the XDG folders, the spec's
+`test_xdg` the XDG folders, the spec's
 defaults where none is set. `test_settings` takes the registry's rows
 through each codec, both generations of the system ini, the sizes, the next
 run's words, `Settings.json` and the renderer where it names none, the GPU

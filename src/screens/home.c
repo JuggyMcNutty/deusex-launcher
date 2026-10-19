@@ -108,10 +108,9 @@ void dxl_page_home(dxl_shell *s, dxl_rect r) {
         dxl_cut_top(&menu, gap);
     }
     if (mod_gone) {
-        uint32_t mod_id = dxl_ui_id(ui, "home mod");
-        dxl_shell_mod_answer(s, mod_id);
-        if (button_id(s, mod_id, dxl_cut_top(&menu, bh), "The mod's folder...", DXL_W_LEFT))
-            dxl_shell_mod_pick(s, mod_id);
+        dxl_shell_mod_answer(s);
+        if (button(s, "home mod", dxl_cut_top(&menu, bh), "The mod's folder...", DXL_W_LEFT))
+            dxl_shell_mod_browse(s);
         dxl_cut_top(&menu, gap);
     }
     if (!s->engine_ok) {

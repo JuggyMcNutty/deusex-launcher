@@ -8,7 +8,7 @@
  * The environment's changes go as --env= words, which the engine sets
  * itself (the console has no environment). No other program is run and
  * waited for: an engine's --version is the file its build writes beside its
- * title (dxl_run_capture_until), and no browser opens a link.
+ * title (dxl_run_capture_until).
  */
 #include "platform/process.h"
 #include "core/paths.h"
@@ -95,16 +95,6 @@ int dxl_game_clean(const dxl_game *g) { return g->ended && g->status == 0 && !g-
 void dxl_game_close(dxl_game *g) {
     free(g->pending);
     g->pending = NULL;
-}
-
-int dxl_open_url(const char *url) {
-    (void)url;
-    return -1;
-}
-
-int dxl_open_path(const char *path) {
-    (void)path;
-    return -1;
 }
 
 int dxl_run_capture(char *const argv[], int timeout_ms, char *out, size_t size, char *errs, size_t errs_size,

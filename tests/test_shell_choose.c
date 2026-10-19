@@ -206,14 +206,14 @@ static void test_mod_moved(void) {
     s.dialog = DXL_DIALOG_NONE;
     s.answered = 1;
     s.answer = 0;
-    dxl_shell_mod_answer(&s, 1);
+    dxl_shell_mod_answer(&s);
     CHECK_STR(dxl_profile_get(p, "Mod"), to);
     CHECK_STR(s.mod_other, "");
     CHECK_INT(dxl_shell_choose_mod(&s, &m), 0);
     s.dialog = DXL_DIALOG_NONE;
     s.answered = 1;
     s.answer = 1;
-    dxl_shell_mod_answer(&s, 1);
+    dxl_shell_mod_answer(&s);
     CHECK_INT(s.dialog, DXL_DIALOG_NONE);
     CHECK_STR(dxl_profile_get(p, "Mod"), other);
     CHECK_INT(scratch_exists(p->save_dir, "Save0001/SaveInfo.dxs"), 1);

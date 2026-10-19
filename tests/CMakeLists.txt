@@ -69,13 +69,6 @@ dxl_test(test_dxcontroller)
 target_compile_definitions(test_dxcontroller PRIVATE DXL_ES_DEFAULTS="${DXL_ROOT}/data/engine-settings.json.default")
 target_compile_definitions(test_renderers PRIVATE DXL_RENDERERS="${DXL_ROOT}/data/renderers.ini")
 
-dxl_test(test_desktop)
-target_link_libraries(test_desktop PRIVATE dxl_platform)
-target_compile_definitions(test_desktop PRIVATE DXL_DATA="${DXL_ROOT}/data")
-# The links' handler in the MimeType cache: skipped where the desktop has no
-# update-desktop-database.
-add_test(NAME test_desktop_mime_cache COMMAND test_desktop --mime-cache)
-set_tests_properties(test_desktop_mime_cache PROPERTIES SKIP_RETURN_CODE 77)
 dxl_test(test_trash)
 target_link_libraries(test_trash PRIVATE dxl_app)
 dxl_test(test_startup)

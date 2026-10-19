@@ -324,40 +324,6 @@ static void test_capture_sigpipe(void) {
     CHECK_INT(dxl_run_capture(cat, 3000, out, sizeof out, NULL, 0, &status, &e), 0);
     CHECK_INT(ignores_sigpipe(out), 0);
 }
-
-/* The opener too, and what it opens: xdg-open, here a stand-in on PATH that
- * keeps its own status. */
-static void test_opener_sigpipe(void) {
-    char *dir = dxl_xstrdup(scratch_dir("process-opener"));
-    char *said = scratch_path(dir, "said");
-    char script[1200];
-    snprintf(script, sizeof script, "#!/bin/sh\ncat /proc/$$/status > '%s.part' && mv '%s.part' '%s'\n", said, said,
-             said);
-    scratch_write(dir, "xdg-open", script);
-    char *opener = scratch_path(dir, "xdg-open");
-    chmod(opener, 0755);
-    const char *was = getenv("PATH");
-    char *path_was = dxl_xstrdup(was ? was : "/usr/bin:/bin");
-    size_t n = strlen(dir) + strlen(path_was) + 2;
-    char *path = dxl_xmalloc(n);
-    snprintf(path, n, "%s:%s", dir, path_was);
-    dxl_env_set("PATH", path);
-    CHECK_INT(dxl_open_url("https://example.invalid/"), 0);
-    char *text = NULL;
-    for (int i = 0; i < 250 && !text; i++) {
-        text = slurp(said, NULL);
-        if (!text) dxl_os_sleep_ms(20);
-    }
-    CHECK_INT(ignores_sigpipe(text), 0);
-    dxl_env_set("PATH", path_was);
-    free(text);
-    free(path);
-    free(path_was);
-    free(opener);
-    free(said);
-    scratch_remove(dir);
-    free(dir);
-}
 #endif
 
 #ifdef _WIN32
@@ -593,7 +559,6 @@ TEST_MAIN_BEGIN
     RUN(test_capture_stopped);
 #ifndef _WIN32
     RUN(test_capture_sigpipe);
-    RUN(test_opener_sigpipe);
 #endif
 #ifdef _WIN32
     RUN(test_handles_kept);
