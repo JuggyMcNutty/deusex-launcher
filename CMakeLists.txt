@@ -38,7 +38,7 @@ if(NOT DXL_PLACES)
 endif()
 # A platform file the port's own platform has none of is POSIX's (the Xbox
 # 360's os.c: xsdk gives POSIX's calls there).
-foreach(name fs folders instance wait os startup process gpu_probe trash net)
+foreach(name fs folders instance wait os startup process gpu_probe delete net)
     if(EXISTS "${DXL_ROOT}/src/platform/${DXL_OS}/${name}.c")
         set(DXL_PLATFORM_${name} src/platform/${DXL_OS}/${name}.c)
     else()
@@ -134,13 +134,13 @@ target_link_libraries(dxl_core PUBLIC m dxl_sqlite)
 
 # What is the platform's: what ends a start from outside
 # (platform/startup.h), the processes the launcher starts, the game among
-# them (platform/process.h), the crash-isolated GPU probe, the desktop's
-# trash, and the network.
+# them (platform/process.h), the crash-isolated GPU probe, deleting for
+# good (platform/delete.h), and the network.
 add_library(dxl_platform STATIC
     ${DXL_PLATFORM_startup}
     ${DXL_PLATFORM_process}
     ${DXL_PLATFORM_gpu_probe}
-    ${DXL_PLATFORM_trash}
+    ${DXL_PLATFORM_delete}
     ${DXL_PLATFORM_net}
 )
 # The GPU probe dlopens the Vulkan loader and EGL rather than linking them;

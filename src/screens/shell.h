@@ -17,12 +17,11 @@
  *   Recovery    how the last run ended, the end of its log, Play again
  *   Profiles    every profile, its game, saves and last run: use one, make
  *               a new one (The game, Your profile), duplicate, rename,
- *               delete to the trash
+ *               delete
  *   Saves       the profile's saves (core/saves.h), newest first, the one
- *               chosen with its snapshot: load it, delete it to the trash
+ *               chosen with its snapshot: load it, delete it
  *   Screenshots the profile's shots (core/shotlist.h) as a gallery of
- *               thumbnails (ui/thumbs.h): one shown whole, its folder
- *               opened, one deleted to the trash
+ *               thumbnails (ui/thumbs.h): one shown whole, one deleted
  *   Multiplayer the servers the profile's master server lists, and its
  *               favourites, each as it answers (screens/servers.c): join
  *               one, or an address
@@ -228,11 +227,6 @@ typedef struct dxl_shell {
     } profiles[DXL_PROFILES_MAX];
     int          profile_count, profile_sel;
     char         profile_name[96];
-    /* The profile the second question of a delete is about, and the
-     * folders it named, for its yes to delete for good no other (bugs.md
-     * LAPP.26). */
-    char         profile_doomed[DXL_PROFILE_ID_MAX + 1];
-    char         profile_doomed_why[600];
     char         mod_other[1024];   /* a mod of another name asked about for the profile's (dxl_shell_choose_mod) */
 
     /* Home and Recovery. */
@@ -502,11 +496,8 @@ void dxl_page_recovery_enter(dxl_shell *s);
 void dxl_page_about(dxl_shell *s, dxl_rect r);
 void dxl_page_profiles(dxl_shell *s, dxl_rect r);
 void dxl_page_profiles_enter(dxl_shell *s);
-/* Profile i deleted as the page's Delete... is answered yes: to the trash;
- * with a folder where no trash can be made, nothing deleted and the second
- * question asked, which folder and why; its yes, for_good 1: that folder
- * deleted for good, the rest to the trash (bugs.md LAPP.26). */
-void dxl_page_profiles_delete(dxl_shell *s, int i, int for_good);
+/* Profile i deleted for good as the page's Delete... is answered yes. */
+void dxl_page_profiles_delete(dxl_shell *s, int i);
 void dxl_page_saves(dxl_shell *s, dxl_rect r);
 void dxl_page_saves_enter(dxl_shell *s);
 /* The profile's saves read again into s->save_list, the chosen kept by

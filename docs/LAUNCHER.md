@@ -36,7 +36,6 @@ scratch home, a relative one taken from the working folder:
 | `$XDG_DATA_HOME/dxlauncher/profiles/<id>/` | `Save`, the inis' `SavePath`; `Screenshots`, the engine's shots (the `engine` folder's `Screenshots` is a link to it; on a filesystem with no links, exFAT or FAT, that folder is the shots folder itself) |
 | `$XDG_STATE_HOME/dxlauncher/` (`~/.local/state`) | `launcher.log`, each start's (a start beside a running launcher appends to it); in `profiles/<id>/`, each profile's `Running.ini`, `LastRun.ini`, and in its `logs` the engine's output, `last-run.log` and `previous-run.log` (a `last-run.log` that cannot be moved there, held open by another program, is emptied for the run, with a warning in `launcher.log`) |
 | `$XDG_CACHE_HOME/dxlauncher/profiles/<id>/Cache/` (`~/.cache`) | the inis' `CachePath`: a net game's downloads |
-| `$XDG_DATA_HOME/Trash/` | the desktop's trash, freedesktop.org's: a deleted profile's folders, a save, a screenshot, to be put back from the file manager ([profiles](#profiles), [saves and screenshots](#saves-and-screenshots)); a profile's folder, a save or a screenshot on another file system or mount goes to its own trash, at its top: `.Trash/<uid>` or `.Trash-<uid>` |
 | `$XDG_RUNTIME_DIR` (else `/tmp/deusex-launcher-<uid>`, made 0700) | `deusex-launcher.<hash>.lock`, a lock on which every launcher of a home marks itself running, and each client's `deusex-launcher.<hash>.<pid>.<n>.sock`, a channel a second start hands its command line over, the newest's first, removed as it ends |
 
 A profile's inis keep `[Core.System]`'s `Paths` as the game has them: the
@@ -234,27 +233,12 @@ marked; its buttons act on the one chosen, the row last focused:
   files -- and none of its saves, shots or logs (`dxl_profile_copy`); one
   that fails half-way takes away what it made.
 - **Name**, under the list: the chosen one's, edited in place.
-- **Delete...**: the chosen one's settings, data and state folders to the
-  desktop's trash, all or none (`src/platform/posix/trash.c`), its cache
-  folder, the net's downloads, then deleted, and said where it could not be
-  removed; never the one in use. A folder on another file system than the
-  home trash, or on another mount of the same one (a bind mount, a
-  container's view of the home), goes to its own, as freedesktop.org's
-  Trash specification has it: at its top (its mount point, found by going
-  up its folders while they are on its file system and, where the system
-  tells mounts, Linux's `statx` from 5.8, on its mount),
-  `.Trash/<uid>` where an administrator made `.Trash` a folder with its
-  sticky bit set and no link, else `.Trash-<uid>`, made at need, the
-  entry's `Path` relative to the top. Every trash is made, every name
-  taken and every `.trashinfo` written before a folder moves; one that
-  fails to move puts back those before it, and says what stays where.
-  Where no trash can be made on a folder's file system (read-only, its top
-  not the player's to write, the folder its top), or the system refuses
-  the move to the one there as a move across file systems (a mount it does
-  not tell, a layered file system's folder), nothing goes, what moved put
-  back: a second question names each such folder and why, and offers to
-  delete the profile for good -- yes deletes those folders for good, once
-  the rest is in the trash; Keep it leaves everything.
+- **Delete...**: the chosen one's four folders deleted for good, once
+  asked (`src/platform/xbox360/delete.c`; POSIX's,
+  `src/platform/posix/delete.c`, on the host): the console has no trash to
+  put them back from. Its settings, `profile.ini` among them, go last, so a
+  folder that cannot all go stops the delete with the profile still listed.
+  Never the one in use.
 
 ## Mods
 
@@ -374,8 +358,8 @@ played, its snapshot; the newest first, one whose info does not read last.
 - **Saves**, from Home: each save, the one chosen beside the list with its
   snapshot (the game's 160 x 120 of its picture), when it was made, how long
   it had been played, its map and folder. Load, or Enter or a click on its
-  row, starts the game on it; Delete... puts its folder in the desktop's
-  trash, its own file system's as a profile's folders go.
+  row, starts the game on it; Delete... deletes its folder for good, once
+  asked.
 - **Screenshots**, from Home: the profile's `Screenshots` folder's pictures,
   the engine's `ShotNNNN.bmp` and those the import copied, BMPs and PNGs,
   newest first (`src/core/shotlist.c`), as a gallery of thumbnails read off
@@ -383,8 +367,8 @@ played, its snapshot; the newest first, one whose info does not read last.
   those of tiles scrolled past let go of the least lately seen first, and
   read again when they come back; the one chosen beside it with when it
   was taken and its size. Show, or Enter or a click on one, shows
-  it whole, Previous and Next stepping through them; Delete... puts it in
-  the trash, as a save.
+  it whole, Previous and Next stepping through them; Delete... deletes it
+  for good, once asked.
 
 The game starts on a save by the engine's start URL, `?loadgame=N` in
 `--url`, which only an engine whose `--version` names `loadgame-url` takes
@@ -1182,10 +1166,8 @@ ends (`test_process`, which has the engine's refusals and its choice too,
 as it was, and makes, lists and copies profiles; an import that fails on a
 save it cannot read, one cancelled, one after another killed half-way and
 a profile whose `profile.ini` cannot be written, the player's own links
-kept through each; `test_trash` puts folders
-in a scratch trash, a tmpfs's own (`/dev/shm`, where there is one apart) and those of a
-folder it takes for a file system's top, one where none can be made, a mount and a
-refused move of its own making;
+kept through each; `test_delete` deletes a folder, its link not followed,
+and a profile one of whose folders cannot all go, its settings kept;
 `test_startup` when a start asks SDL for X11 first;
 `test_gpu_probe` probes this machine's GPU, every GPU's Vulkan device named, with a
 Vulkan driver of its own that crashes as it loads too, whose probe keeps
@@ -1269,14 +1251,14 @@ and at `-changevideo`'s Graphics, whose play key and Play start nothing;
 `graphics_then_home` leaves that Graphics by Esc for Home and opens Settings
 from there, its Done, not Play, which that Graphics alone has, and
 `graphics_play` plays that Graphics by F5; `profiles`
-makes a profile, duplicates one, renames and deletes the copy to the trash,
+makes a profile, duplicates one, renames and deletes the copy,
 and uses the first again; `mods` makes a made-up mod's profile from Mods,
 and finds its paths, its settings and its save in it; `continue` starts the
 game on the latest save from Home, `saves_load` on a save from Saves,
 `saves_delete` deletes one, of the saves the test writes alone, none of the
 install's, and `shots` shows a shot whole and deletes it,
 each finding the save's URL on the engine's command line or what was deleted
-in the trash; `multiplayer` joins
+gone; `multiplayer` joins
 the server a master on this machine lists, `multiplayer_pad` goes from Sort
 to Refresh by a pad's d-pad and asks again, `multiplayer_address` an address
 left half typed by a Tab, which joins nothing, then typed and joined,

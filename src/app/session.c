@@ -5,8 +5,8 @@
 #include "core/engine_settings.h"
 #include "core/log.h"
 #include "core/paths.h"
+#include "platform/delete.h"
 #include "platform/process.h"
-#include "platform/trash.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -244,8 +244,7 @@ int dxl_session_rename_profile(dxl_session *s, const char *id, const char *name,
     return rc;
 }
 
-int dxl_session_delete_profile(dxl_session *s, const char *id, int for_good, char *why, size_t why_size,
-                               dxl_err *err) {
+int dxl_session_delete_profile(dxl_session *s, const char *id, dxl_err *err) {
     if (!strcmp(id, s->profile.id)) {
         dxl_err_set(err, "%s is the profile in use", id);
         return -1;
@@ -255,32 +254,14 @@ int dxl_session_delete_profile(dxl_session *s, const char *id, int for_good, cha
     char *dirs[4];
     dxl_profile_folders(&p, dirs);
     dxl_profile_free(&p);
-    /* The settings, data and state folders, all of them or none. The cache
-     * folder, the net's downloads alone, made again at need, is deleted
-     * outright after them: it is often on a file system of its own (a
-     * tmpfs, a subvolume) whose top is not the user's (bugs.md LAPP.26). */
-#ifdef _WIN32
-    /* Windows' Recycle Bin takes a folder of any drive: all four go there. */
-    (void)for_good;
-    if (why && why_size) why[0] = '\0';
-    int rc = dxl_trash_all(dirs, 4, s->xdg.data_home, err);
-    if (rc == 0) dxl_log("profile %s: to the trash", id);
-#else
-    /* Each to its own file system's trash; one that no trash takes, for
-     * good on the player's yes alone. */
-    int rc = dxl_trash_or_delete(dirs, 3, s->xdg.data_home, for_good, why, why_size, err);
-    if (rc == DXL_TRASH_NONE) dxl_log("profile %s: a folder no trash takes: %s", id, dxl_err_msg(err));
-    if (rc == 0 || rc == 1) {
-        dxl_log("profile %s: %s", id, for_good ? "to the trash, what no trash takes deleted for good" : "to the trash");
-        if (dxl_fs_remove_tree(dirs[3]) != 0) {
-            /* The profile is gone; what is left of its cache is said, for
-             * the player to remove: nothing lists it, and it keeps its id. */
-            dxl_log("warning: %s is left: %s", dirs[3], strerror(errno));
-            if (rc == 0) dxl_err_set(err, "its cache folder could not be removed: %s", dirs[3]);
-            rc = 1;
-        }
-    }
-#endif
+    int rc = 0;
+    /* Its settings, profile.ini among them, last: a folder that cannot all
+     * go stops the delete with the profile still there, what of it is left
+     * kept (bugs.md LAPP.27). */
+    for (int i = 3; i >= 0 && rc == 0; i--)
+        if (dxl_path_exists(dirs[i])) rc = dxl_delete(dirs[i], err);
+    if (rc == 0) dxl_log("profile %s: deleted", id);
+    else dxl_log("profile %s: %s", id, dxl_err_msg(err));
     for (int i = 0; i < 4; i++) free(dirs[i]);
     return rc;
 }

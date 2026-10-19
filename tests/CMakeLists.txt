@@ -69,8 +69,8 @@ dxl_test(test_dxcontroller)
 target_compile_definitions(test_dxcontroller PRIVATE DXL_ES_DEFAULTS="${DXL_ROOT}/data/engine-settings.json.default")
 target_compile_definitions(test_renderers PRIVATE DXL_RENDERERS="${DXL_ROOT}/data/renderers.ini")
 
-dxl_test(test_trash)
-target_link_libraries(test_trash PRIVATE dxl_app)
+dxl_test(test_delete)
+target_link_libraries(test_delete PRIVATE dxl_app)
 dxl_test(test_startup)
 target_link_libraries(test_startup PRIVATE dxl_platform)
 # The GPU probe on this machine's own drivers: skipped with no GPU's of
