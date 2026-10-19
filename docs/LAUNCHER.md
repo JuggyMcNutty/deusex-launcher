@@ -30,7 +30,7 @@ scratch home, a relative one taken from the working folder:
 
 | Folder | What is in it |
 |---|---|
-| `$XDG_CONFIG_HOME/dxlauncher/` (`~/.config`) | `launcher.ini`: the active profile (`[Launcher] Profile`), the engine chosen (`Engine`) and the launcher's own settings (`UIScale`, `BigScreen`, `ReducedMotion`, `ReturnAfterPlaying`, `RenderDriver`, `MusicVolume`, `SoundVolume`: [Settings](#settings)), whether the big screen has been offered (`BigScreenOffered`), each install met (`[Install.<id>]` `Path`, `Version`, `SHA1`), the window as it last closed out of the big screen (`[Window]` `Width`, `Height`, `Maximized`) |
+| `$XDG_CONFIG_HOME/dxlauncher/` (`~/.config`) | `launcher.ini`: the active profile (`[Launcher] Profile`), the engine chosen (`Engine`) and the launcher's own settings (`ReducedMotion`, `ReturnAfterPlaying`, `RenderDriver`, `MusicVolume`, `SoundVolume`: [Settings](#settings)), each install met (`[Install.<id>]` `Path`, `Version`, `SHA1`) |
 | `$XDG_CONFIG_HOME/dxlauncher/profiles/<id>/` | `profile.ini` (`[Profile]` `Name`, `Install`, `Mod`: [Mods](#mods), `EngineArgs`, `Favourites`: [Multiplayer](#multiplayer); `DXController`, `DXControllerProblem`, `[DXController.Undo]`, `[DXController.Input]`: [DXController](#dxcontroller)); `DeusEx.ini` and `User.ini`, the engine's `--ini` and `--userini`; the `engine` folder, its `--userdir`: `Settings.json` (its renderer, how it draws, the controller's settings), a class's own config files, the engine's log |
 | `$XDG_DATA_HOME/dxlauncher/` (`~/.local/share`) | `gamecontrollerdb.txt`: the controllers the launcher has mapped, in SDL's words ([the controller](#the-controller)); `mods`, the launcher's mods folder ([Mods](#mods)); `dxcontroller`, the changed `DeusEx.u` DXController plays with ([DXController](#dxcontroller)) |
 | `$XDG_DATA_HOME/dxlauncher/profiles/<id>/` | `Save`, the inis' `SavePath`; `Screenshots`, the engine's shots (the `engine` folder's `Screenshots` is a link to it; on a filesystem with no links, exFAT or FAT, that folder is the shots folder itself) |
@@ -591,43 +591,18 @@ draw as a box: a font for each would add tens of megabytes. Where Noto Sans
 is missing from the app the window opens all the same, Cyrillic and Greek
 boxes too, as `launcher.log` says. It is laid out
 in dp, which the display's scale makes pixels, so it is as sharp at any
-size: for 1280 x 720 dp, and no smaller than 960 x 600; the window opens at
-1280 x 720, or as it last closed, within the display's work area and the
-window's frame. Where 960 x 600 dp and the frame do not fit the work area
-(a short screen, a large display scale or launcher size), the dp is made
-smaller until they do. On a display of another scale or work area its
-smallest is worked out again, and the window keeps its size in dp within
-the work area.
+size: for 1280 x 720 dp, and no smaller than 960 x 600.
 
-On a Wayland session whose compositor draws no window's frame (GNOME's),
-SDL3 draws it with libdecor. Where `libdecor-0.so.0` does not open there
-and X11 is at hand, a start asks SDL for X11 first
-(`src/platform/posix/startup.c`: the compositor asked for xdg-decoration in
-one round trip), so that the window has its title bar, and the engine's
-window, which inherits the choice, its own; an `SDL_VIDEO_DRIVER` the
-player set is kept.
-
-**The big screen**, for a television or a handheld
-(`src/core/bigscreen.h`): the window full screen, its layout 1280 x 720 dp
-an eighth larger -- the screen 640 dp tall, and no narrower than 960 dp --
-and the hints a pad's when one is there as it opens. Settings' Launcher
-page has it Always, Never, or Automatic, the default: the big screen under
-Steam's Big Picture (`SteamTenfoot` or `SteamGamepadUI` set to 1), on a
-Steam Deck (`SteamDeck=1`) or in gamescope (`GAMESCOPE_WAYLAND_DISPLAY`).
-`--big-screen`, as the app menu's Big screen, asks for it whatever the
-setting.
-F11 switches it while the window is up, and a second start's
-`--big-screen` -- the app menu's Big screen with the launcher up -- puts
-it on; the desktop taking the window out of full screen ends it. In a
-window, Home and Welcome offer it once, as a pad is first pressed there,
-the press the question's; switched to, it is Always. Its size is the
-screen's, not kept as the window's.
+**The big screen** is the console's only one (`src/screens/window.c`):
+the window the TV's 1280 x 720, full screen, its layout 1280 x 720 dp
+an eighth larger -- the screen 640 dp tall -- and the hints the pad's from
+the first frame, the console's pad being the way in. There is no
+setting for it, no F11, and nothing offers it.
 
 **Controls.** The keyboard: the arrows or WASD move, Enter or Space chooses,
 Esc or Backspace goes back, Tab and Shift-Tab step through, Page Up and Page
 Down move a page along the list the focus is in,
-Ctrl-Tab and Ctrl-Shift-Tab change tabs, F5 plays, F11
-switches the big screen. The mouse: the pointer focuses what it moves onto
+Ctrl-Tab and Ctrl-Shift-Tab change tabs, F5 plays. The mouse: the pointer focuses what it moves onto
 (not what the window, coming up or changing size, puts under it), a click
 chooses, the wheel scrolls a list and a list's scroll bar drags by its thumb
 or pages by its track, the back button goes back. A pad: the d-pad or the
@@ -695,7 +670,7 @@ takes (`src/core/settings.c`):
 | `DeusEx.ini` | the engine's sections, `[Engine.DXEngineClient]`, `DXEngineAudioDevice`, `DXEngineRenderDevice`: full screen and its size (the desktop's, `0x0`, or the display's nearest mode to one), the window's size, brightness, decals, moving lights, flashes, detail textures, fog, the volumes and the mixer; `[DeusEx.MenuScreenJoinGame] MasterServerAddress` and `MasterServerTCPPort`, the Master server row's address and its port after a colon |
 | `User.ini` | `[Engine.PlayerPawn]`: the field of view, the mouse; `[DeusEx.DeusExPlayer]`: the gameplay and HUD rows and the colour themes; `[DefaultPlayer] Name`; `[Engine.Input]`: the keys, the controller's buttons |
 | the engine folder's `Settings.json` | the renderer, anti-aliasing, lighting, the brightness curve, contrast, colour and gamma, vertical sync, the render scale, bloom, HDR, the textures' LOD bias, screenshots with the brightness; the controller's dead zone, speeds, inverted looking and whether the game reads it |
-| `launcher.ini`, `profile.ini` | the launcher's own: the engine, its size, the big screen, reduced motion, Home after playing, its renderer, its volumes; the profile's game, the engine's extra words |
+| `launcher.ini`, `profile.ini` | the launcher's own: the engine, reduced motion, Home after playing, its renderer, its volumes; the profile's game, the engine's extra words |
 
 **As the engine reads them.** The engine reads its own sections once
 `[Engine.DXEngineAudioDevice]` has a key, else the retail ones
@@ -822,8 +797,8 @@ Launcher's advanced rows and Recovery's: added to the original's command
 line of the run Play starts next, and of no other.
 
 The changes are in the open files at once, and written as Settings is
-left, by Done or otherwise. The launcher's size, volumes, the big screen and
-reduced motion apply at once, its renderer from the window's next opening.
+left, by Done or otherwise. The launcher's volumes and reduced motion
+apply at once, its renderer from the window's next opening.
 
 `Settings.json` is read as the engine reads it: a form feed among the
 blanks, a control byte in a string, a number as loose as `-.5` or `1e` and
@@ -1323,12 +1298,7 @@ game on the latest save from Home, `saves_load` on a save from Saves,
 `saves_delete` deletes one, of the saves the test writes alone, none of the
 install's, and `shots` shows a shot whole and deletes it,
 each finding the save's URL on the engine's command line or what was deleted
-in the trash; `big_screen` is offered the big screen on a pad's first press,
-an A that does not play, and stays as it is, switches it by F11, then has it
-Always on Settings' Launcher page, and finds the two in `launcher.ini`;
-`big_screen_switch` is offered it and switches to it, and
-`big_screen_handover` is put on it by a second start, made once the script
-has run its `big off`; `multiplayer` joins
+in the trash; `multiplayer` joins
 the server a master on this machine lists, `multiplayer_pad` goes from Sort
 to Refresh by a pad's d-pad and asks again, `multiplayer_address` an address
 left half typed by a Tab, which joins nothing, then typed and joined,

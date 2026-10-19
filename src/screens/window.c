@@ -1150,12 +1150,11 @@ static int open_window(dxl_window *w, dxl_run *r) {
                                  SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
     if (!w->window) return no_window(w, "has no window");
     size_window(w);
+    /* The console's screen is the big screen alone: the TV, no desktop. */
     if (!w->big_decided) {
-        const char *why = NULL;
-        w->big = dxl_big_screen_wanted(dxl_big_setting_of(dxl_ini_get(r->session.ini, "Launcher", "BigScreen")),
-                                       r->opt.big_screen, &why);
+        w->big = 1;
         w->big_decided = 1;
-        if (w->big) dxl_log("the big screen, by %s", why);
+        dxl_log("the big screen, the console's");
     }
     if (w->big && !SDL_SetWindowFullscreen(w->window, true)) dxl_log("no full screen: %s", SDL_GetError());
     SDL_Surface *icon = dxl_icon(64);
@@ -1198,6 +1197,8 @@ static int open_window(dxl_window *w, dxl_run *r) {
     }
     s->big = w->big;
     s->ui.reduced_motion = dxl_ini_get_bool(r->session.ini, "Launcher", "ReducedMotion", 0);
+    /* The console's pad is the way in: its hints from the first frame. */
+    s->ui.mode = DXL_INPUT_PAD;
     if (rc != 0) {
         no_window(w, "cannot draw");
         dxl_ui_detach(&s->ui);
