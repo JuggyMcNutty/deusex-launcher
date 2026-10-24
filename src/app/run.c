@@ -904,6 +904,12 @@ static void commit(dxl_run *r, atomic_int *stop, const dxl_engine_version *v) {
     size_t healed = dxl_ini_undo_utf8(sys, "Core.System", "SavePath") + dxl_ini_undo_utf8(sys, "Core.System", "CachePath") +
                     dxl_ini_undo_utf8(sys, "Core.System", "Paths");
     if (healed) dxl_log("%d folder(s) an earlier launcher wrote as UTF-8 written as the engine reads them", (int)healed);
+    /* Full screen whatever the profile's ini says: the console's screen is
+     * the TV, the game's alone (ports/xbox360/README.md). */
+    if (!dxl_ini_get_bool(dxl_config_ini(r->config), "Engine.DXEngineClient", "StartupFullscreen", 0)) {
+        dxl_ini_set(dxl_config_ini(r->config), "Engine.DXEngineClient", "StartupFullscreen", "True");
+        dxl_log("full screen: the console shows nothing else");
+    }
     if (dxl_sentinel_create(&r->sentinel, &e) != 0) dxl_log("warning: %s", dxl_err_msg(&e));
     if (dxl_lastrun_clear(r->session.profile.state_dir) != 0)
         dxl_log("warning: the run before's LastRun.ini could not be taken away");

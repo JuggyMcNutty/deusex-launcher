@@ -648,7 +648,7 @@ takes (`src/core/settings.c`):
 
 | Kept in | What |
 |---|---|
-| `DeusEx.ini` | the engine's sections, `[Engine.DXEngineClient]`, `DXEngineAudioDevice`, `DXEngineRenderDevice`: full screen and its size (the desktop's, `0x0`, or the display's nearest mode to one), the window's size, brightness, decals, moving lights, flashes, detail textures, fog, the volumes and the mixer; `[DeusEx.MenuScreenJoinGame] MasterServerAddress` and `MasterServerTCPPort`, the Master server row's address and its port after a colon |
+| `DeusEx.ini` | the engine's sections, `[Engine.DXEngineClient]`, `DXEngineAudioDevice`, `DXEngineRenderDevice`: brightness, decals, moving lights, flashes, detail textures, fog, the volumes and the mixer, and full screen, which every run sets; `[DeusEx.MenuScreenJoinGame] MasterServerAddress` and `MasterServerTCPPort`, the Master server row's address and its port after a colon |
 | `User.ini` | `[Engine.PlayerPawn]`: the field of view, the mouse; `[DeusEx.DeusExPlayer]`: the gameplay and HUD rows and the colour themes; `[DefaultPlayer] Name`; `[Engine.Input]`: the keys, the controller's buttons |
 | the engine folder's `Settings.json` | the renderer, anti-aliasing, lighting, the brightness curve, contrast, colour and gamma, vertical sync, the render scale, bloom, HDR, the textures' LOD bias, screenshots with the brightness; the controller's dead zone, speeds, inverted looking and whether the game reads it |
 | `launcher.ini`, `profile.ini` | the launcher's own: the engine, reduced motion, Home after playing, its renderer, its volumes; the profile's game, the engine's extra words |
@@ -772,10 +772,14 @@ to). The game's folder: the profile's install, another chosen on The game.
 keeps what the game takes in a name, letters, digits and `[ ] ( )`, and is
 `Player` when nothing of it is left.
 
-**The next run's words**, `-nosound`, `-nohard -noddraw` (the software
-renderer, in a window), `-defaultres` (640 x 480) and `-nojoy`, are
-Launcher's advanced rows and Recovery's: added to the original's command
-line of the run Play starts next, and of no other.
+Every run is full screen, whatever the profile's `DeusEx.ini` says
+(`src/app/run.c`): the console's screen is the TV, the game's alone.
+
+**The next run's words**, `-nosound`, `-nohard` (the software renderer, full
+screen, not in the window the original's safe mode adds `-noddraw` for),
+`-defaultres` (640 x 480) and `-nojoy`, are Launcher's advanced rows and
+Recovery's: added to the original's command line of the run Play starts
+next, and of no other.
 
 The changes are in the open files at once, and written as Settings is
 left, by Done or otherwise. The launcher's volumes and reduced motion
@@ -1232,7 +1236,7 @@ was, no renderer named where none was chosen, and the next run's words on
 that run; `settings_kept` leaves Settings on a `Settings.json` edited by
 hand that neither reads -- a comma before a close, a comma missing -- and
 finds it kept beside the new one, and said; `recovery` goes from a crash to
-Recovery's log, the next run in a window and another renderer, and finds
+Recovery's log, the next run on Software and another renderer, and finds
 those on the next run alone; `remap_pad` binds three buttons of a virtual
 Xbox pad, two found by pressing or pulling them, maps that pad with the
 wizard its own confirm opened, and a controller SDL has no mapping for, its
@@ -1299,7 +1303,7 @@ Changed:
 | The CD check | Dropped; an install is checked by `DeusEx.exe`'s build and the files the engine needs | No disc to wait for |
 | The setup wizard's pages, Win32 dialogs of a fixed size | A window of pages of its own, laid out in dp, for the keyboard, the mouse and a pad | The desktop's screens, from a laptop's to a television's, and pads |
 | The renderer page, the first run's and `-changevideo`'s: the drivers installed | Settings' Graphics page: the engine's renderers that run here, and its other drawing settings; `-changevideo` opens it, and its Done plays | The engine's renderers are its own; the probe says which run on this machine |
-| Safe mode's eight flags, for a relaunch | Four of them, `-nosound`, `-nohard -noddraw`, `-defaultres` and `-nojoy`, for the run Play starts next | Of the others, `-no3dsound` and the processor box (MMX, KNI, K6) name what the engine does not use; `-nohard` alone, which the engine takes (its software device), and Reset, which deletes the ini and is no flag, are not offered |
+| Safe mode's eight flags, for a relaunch | Four of them, `-nosound`, `-nohard` (without `-noddraw`'s window, which the console does not show), `-defaultres` and `-nojoy`, for the run Play starts next | Of the others, `-no3dsound` and the processor box (MMX, KNI, K6) name what the engine does not use; Reset, which deletes the ini and is no flag, is not offered |
 | The save migration below FirstRun 220; the Detail page | Not carried | Of the Detail page's keys the engine reads `TextureDetail` and `SkinDetail`, each texture's mip (`TextureDetail` also leaving the detail textures out below High, as the Detail textures row does), `MinDesiredFrameRate`, the viewport sizes and the sound's (`OutputRate`, `UseReverb`, `LowSoundQuality`; `UseFilter` read and, as the original's, inert); the saves are 1112fm's |
 | No server browser: the game's menus have one | Multiplayer: the local network's servers, the master's and the favourites, one joined as the game starts; `deusex://` links | A server chosen before the game, with a pad or from a link |
 | A mod started by a shortcut of its own, `INI=` and `USERINI=` naming its inis; its `.int` files in the game's `System` | Mods: a profile of its own for each, its folders first in its paths by their absolute paths; its text read from its folders | A mod in a folder of its own, anywhere, with the game's folder left as it is |
