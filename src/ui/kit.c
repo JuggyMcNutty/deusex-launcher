@@ -100,12 +100,6 @@ float dxl_ui_big_scale(int w, int h) {
     return s;
 }
 
-float dxl_ui_fit_scale(float k, float room_w, float room_h, float w_dp, float h_dp) {
-    if (room_w <= 0 || room_h <= 0 || w_dp <= 0 || h_dp <= 0) return k;
-    float fit = room_w / w_dp < room_h / h_dp ? room_w / w_dp : room_h / h_dp;
-    return fit < k ? fit : k;
-}
-
 static void measure(dxl_ui *ui) {
     int w = 0, h = 0;
     float scale = ui->user_scale;
@@ -116,9 +110,6 @@ static void measure(dxl_ui *ui) {
     } else if (ui->renderer) {
         SDL_GetCurrentRenderOutputSize(ui->renderer, &w, &h);
     }
-    /* Held where the window's smallest would not fit its screen at the
-     * display's scale and the launcher's size (bugs.md LUI.15). */
-    if (ui->fit_scale > 0 && scale > ui->fit_scale) scale = ui->fit_scale;
     if (ui->big && w > 0 && h > 0) scale = dxl_ui_big_scale(w, h);
     if (scale < 0.5f) scale = 0.5f;
     ui->scale = scale;
