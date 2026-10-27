@@ -1143,9 +1143,8 @@ saves' infos written as the game writes them (`tests/upkg_writer.h`), a
 snapshot read only when asked for; `test_vdf` Steam's KeyValues files,
 blocks nested past 32 refused,
 and `test_finder` each of the finder's places, in homes it makes up, and a
-copy of an unknown exe listed by its packages;
-`test_bigscreen` when the big screen is wanted, by the setting, the
-environment and `--big-screen`; `test_mods` which folders are mods, their
+copy of an unknown exe listed by its packages; `test_mods` which folders
+are mods, their
 settings and where they are found, and their profiles' paths, settings and
 saves, and the paths of a mod or a game's folder moved, of mods it makes up,
 and the engine's audit of a mod's natives read; `test_gamespy` the master's and the servers'
