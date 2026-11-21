@@ -40,7 +40,15 @@ static const dxl_dxc_binding bindings[] = {
 size_t dxl_dxc_binding_count(void) { return sizeof bindings / sizeof *bindings; }
 const dxl_dxc_binding *dxl_dxc_binding_at(size_t i) { return i < dxl_dxc_binding_count() ? &bindings[i] : NULL; }
 
-int dxl_dxc_option(const dxl_profile *p) { return dxl_ini_get_bool(p->ini, "Profile", DXL_DXC_OPTION, 1); }
+int dxl_dxc_option(const dxl_profile *p) {
+#ifdef DXL_DXC_ALWAYS
+    /* The console's: always, the pad its only way in. */
+    (void)p;
+    return 1;
+#else
+    return dxl_ini_get_bool(p->ini, "Profile", DXL_DXC_OPTION, 1);
+#endif
+}
 
 static char *app_file(const dxl_dxc_place *w, const char *leaf) {
     char *dir = dxl_path_join(w->app_data, DXL_DXC_FOLDER);

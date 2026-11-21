@@ -9,6 +9,7 @@ The port's deploy, run and log steps go through it (port.sh); it needs nothing b
     xbdm.py [--host H] put <local> <file>         a file to the console, its folders made
     xbdm.py [--host H] mkdir <dir>                a folder and its parents
     xbdm.py [--host H] rm [-r] <path>             a file, or a folder with -r
+    xbdm.py [--host H] mv <path> <to>             a file or a folder renamed, on its drive
     xbdm.py [--host H] sync <local dir> <dir> [--only TOP]... [--exclude PATTERN]...
                                                   the folder made to match a local one (below)
     xbdm.py [--host H] launch <xex>               start a title, as the dashboard would
@@ -268,6 +269,10 @@ def cmd_rm(x, a):
     x.delete(a.path, a.r)
 
 
+def cmd_mv(x, a):
+    x.rename(a.path, a.to)
+
+
 def cmd_sync(x, a):
     src, dst = a.local, console_path(a.path).rstrip("\\")
     files = []
@@ -461,6 +466,7 @@ def main():
     s = sub.add_parser("mkdir"); s.add_argument("path"); s.set_defaults(func=cmd_mkdir)
     s = sub.add_parser("rm"); s.add_argument("-r", action="store_true"); s.add_argument("path")
     s.set_defaults(func=cmd_rm)
+    s = sub.add_parser("mv"); s.add_argument("path"); s.add_argument("to"); s.set_defaults(func=cmd_mv)
     s = sub.add_parser("sync"); s.add_argument("local"); s.add_argument("path")
     s.add_argument("--only", action="append", default=[]); s.add_argument("--exclude", action="append", default=[])
     s.set_defaults(func=cmd_sync)

@@ -35,12 +35,24 @@ void dxl_page_welcome(dxl_shell *s, dxl_rect r) {
     dxl_ui *ui = &s->ui;
     const dxl_theme *t = &ui->theme;
     float w = r.w < 760 ? r.w : 760;
+#ifdef DXL_GAME_FOLDER
+    /* The console's first run, shown only with no game in its Game folder
+     * (app/run.c): where the game goes, nothing to find or choose. */
+    static const char *const text[] = {
+        "DXLauncher plays your copy of Deus Ex on DXEngine, natively on this console.",
+        ("Deus Ex is not in its Game folder yet. Copy the game's folder there, the one with System, Maps, "
+         "Textures, Sounds and Music in it, so that DXLauncher's folder holds Game\\System\\DeusEx.exe; "
+         "then start DXLauncher again."),
+        "Your saves and settings stay in DXLauncher's own folder; the game's folder is never written to.",
+    };
+#else
     static const char *const text[] = {
         "DXLauncher plays your copy of Deus Ex on DXEngine, natively on this console.",
         ("It keeps its own copy of the game's settings, and your saves and screenshots, in its own "
          "folder beside it, DXLauncher. The game's folder is never written to."),
         "First, where the game is.",
     };
+#endif
     float content = 0;
     for (size_t i = 0; i < sizeof text / sizeof *text; i++)
         content += dxl_text_size(ui, DXL_FONT_BODY, text[i], w - 44).y + 12;
@@ -53,11 +65,16 @@ void dxl_page_welcome(dxl_shell *s, dxl_rect r) {
         dxl_cut_top(&in, h + 12);
     }
 
+#ifdef DXL_GAME_FOLDER
+    if (dxl_button(ui, "welcome quit", dxl_cut_left(&buttons, 150), "Quit", DXL_W_PRIMARY) || ui->in.back)
+        s->result = 0;
+#else
     int find = dxl_button(ui, "welcome find", dxl_cut_left(&buttons, 230), "Find the game", DXL_W_PRIMARY);
     dxl_cut_left(&buttons, 12);
     int quit = dxl_button(ui, "welcome quit", dxl_cut_left(&buttons, 150), "Quit", 0);
     if (find) dxl_shell_go(s, DXL_PAGE_FIND);
     else if (quit) s->result = 0;
+#endif
 }
 
 /* ---- The game ------------------------------------------------------- */
@@ -314,6 +331,20 @@ static void begun(dxl_shell *s, const dxl_import *made) {
     s->result = 1;
 }
 
+void dxl_shell_make_now(dxl_shell *s) {
+    const dxl_mod *mod = s->making_mod.dir ? &s->making_mod : NULL;
+    /* In the window's worker, the window live meanwhile; offscreen, or with
+     * no worker, at once. */
+    if (s->start_make && s->start_make(s) == 0) return;
+    dxl_import done;
+    dxl_err e;
+    if (dxl_session_make_profile(&s->run->session, &s->chosen, mod, s->begin_name, &done, &e) != 0) {
+        dxl_shell_message(s, "The profile was not made", "%s", dxl_err_msg(&e));
+        return;
+    }
+    begun(s, &done);
+}
+
 /* While the worker copies: how far it is, and Cancel. */
 static void copying(dxl_shell *s, dxl_rect r) {
     dxl_ui *ui = &s->ui;
@@ -465,16 +496,7 @@ void dxl_page_import(dxl_shell *s, dxl_rect r) {
     if (s->make_waits) dxl_ui_animate(ui);
 
     if (make) {
-        /* In the window's worker, the window live meanwhile; offscreen, or
-         * with no worker, at once. */
-        if (s->start_make && s->start_make(s) == 0) return;
-        dxl_import done;
-        dxl_err e;
-        if (dxl_session_make_profile(&s->run->session, &s->chosen, mod, s->begin_name, &done, &e) != 0) {
-            dxl_shell_message(s, "The profile was not made", "%s", dxl_err_msg(&e));
-            return;
-        }
-        begun(s, &done);
+        dxl_shell_make_now(s);
     } else if (back || (ui->in.back && !ui->text_id)) {
         if (mod) dxl_shell_making_cancel(s);
         else dxl_shell_go(s, DXL_PAGE_FIND);

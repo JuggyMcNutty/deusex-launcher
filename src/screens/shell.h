@@ -472,6 +472,10 @@ void dxl_shell_find(dxl_shell *s);
 void dxl_shell_found(dxl_shell *s, const dxl_found *f);
 void dxl_shell_found_all(dxl_shell *s);
 void dxl_page_import(dxl_shell *s, dxl_rect r);
+/* The profile Your profile shows made, as its Make the profile makes it:
+ * the chosen install, the mod being made one of (making_mod), the name
+ * and choices begun (begin_*). */
+void dxl_shell_make_now(dxl_shell *s);
 /* start_make's end, on the window's thread: profile, made and done the
  * import's, error its failure's (NULL for none; cancelled when Cancel
  * stopped it). The profile made, as Make makes it at once, or nothing. */

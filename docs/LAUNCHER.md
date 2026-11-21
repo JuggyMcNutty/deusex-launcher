@@ -113,6 +113,18 @@ start without, in any case: `System`'s `Core.u`, `Engine.u`, `Extension.u`,
 
 ## The first run
 
+**On the console** the game is in one place, the Game folder beside the
+titles, `game:/Game`, where Port Ex Machina's deploy copies it
+(`DXL_GAME_FOLDER`): with no profile yet, the launcher's first start makes
+`default` from there at once, as `--game` would, and opens Home, with no
+first run's pages, and nothing to find or choose (`src/app/run.c`). With no
+game there, the one page left says where the game goes -- the game's
+folder, the one with `System` and `Maps` in it, copied to the Game folder --
+and quits, the same page a profile whose game has gone opens on. Nor is
+there a game's folder or engine to choose afterwards: Home's buttons for
+them, and the Launcher page's rows, are the host's build's alone. What
+follows is the host's build's, linux-x86_64's.
+
 With no profile yet, the first run makes `default`, in three pages:
 Welcome; The game, the install it is made from; Your profile, what will be
 made, before anything is, and how it begins: its name, its graphics, the
@@ -236,6 +248,18 @@ marked; its buttons act on the one chosen, the row last focused:
   Never the one in use.
 
 ## Mods
+
+**On the console** a player drops a mod's folder into the Mods folder beside
+the titles, `game:/Mods`, which deploy makes (`DXL_MODS_FOLDER`), and Home's
+Mods lists them, the game's folder's too, each a switch
+(`src/screens/mods.c`): on, the mod is played from then on through a
+profile of its own, made at its first switch, at once, its name the mod's
+and its choices the console's defaults; off, the profile that plays the
+game with no mod again, `default` first. One is on at a time, a mod's
+packages being the game's in their place. The engine cannot be asked of a
+mod's natives there, one title running at a time: a mod is listed as
+playable, and one with native code of its own stops the game where it calls
+it, Recovery saying so. The rest of this section is the host's build's.
 
 A mod is a folder of its own with a `System` folder of its packages
 (`src/core/mods.c`), and is played through a profile of its own, whose
@@ -867,6 +891,11 @@ that size and SHA-1, each operation checked against both files before a
 byte is copied, the result built in memory and written only if its SHA-1 is
 the header's, whole or not at all (`dxl_path_write_atomic`): a kill or a
 full disk leaves the old file or none.
+
+**On the console** DXController is always on (`DXL_DXC_ALWAYS`): no option,
+its row on the Controller page shown on and held so, the test after it and
+no mapping wizard, the console's pad being mapped always; a mod's profile
+plays without it, as below.
 
 **The option**, `DXController` in `profile.ini`'s `[Profile]`, is the
 Controller page's first row, on for a new profile. It can be on only for a

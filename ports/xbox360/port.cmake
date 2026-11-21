@@ -43,3 +43,13 @@ add_compile_options(-Wno-format-truncation)
 add_compile_definitions(DXL_ARGS_FILE="game:/DXLauncher.args")
 # A program there is a title, its file named .xex: the engine's DXEngine.xex.
 add_compile_definitions(DXL_EXE_SUFFIX=".xex")
+# The console's places are fixed: the game in the Game folder beside the
+# titles, where Port Ex Machina's deploy copies it, its profile made from
+# there at the first start with no first run's screens, and no other game
+# or engine to choose; the mods in the Mods folder beside them, each one a
+# toggle on Mods (src/app/run.c, src/screens/{firstrun,home,mods}.c).
+add_compile_definitions(DXL_GAME_FOLDER="game:/Game" DXL_MODS_FOLDER="game:/Mods")
+# DXController always on, with no option: the pad is the console's only way
+# in, and the mod makes every menu of the game's the pad's
+# (src/core/dxcontroller.c, src/screens/controller.c).
+add_compile_definitions(DXL_DXC_ALWAYS)

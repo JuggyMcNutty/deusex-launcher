@@ -147,10 +147,20 @@ static int dxc_able(dxl_shell *s, char *why, size_t size) {
  * neither moves it nor sounds --, its label saying it cannot be, the help
  * line why (the page's). */
 static void dxc_row(dxl_shell *s, const dxl_setting *st, int able, uint32_t id, dxl_rect r) {
+#ifdef DXL_DXC_ALWAYS
+    /* The console's: on and held so, no option (core/dxcontroller.c). */
+    if (able) {
+        (void)st;
+        int on = 1;
+        dxl_toggle(&s->ui, id, r, "DXController", &on, DXL_W_HELD);
+        return;
+    }
+#else
     if (able) {
         dxl_settings_row(s, st, id, r);
         return;
     }
+#endif
     int off = 0;
     dxl_toggle(&s->ui, id, r, "DXController: held off", &off, DXL_W_HELD);
 }
@@ -542,7 +552,13 @@ void dxl_page_controller(dxl_shell *s, dxl_rect area, const char **why, const dx
     int able = dxc && dxc_able(s, dxc_why, sizeof dxc_why);
     dxc_shown = able && dxl_setting_bool(&s->stores, dxc);
     int buttons = (int)dxl_pad_button_count(), first = 4, full = first + buttons + tuning + 1;
+    /* DXController's rows: its own, the test and the wizard; the console's
+     * pad is mapped always, so there the wizard is none of them. */
+#ifdef DXL_DXC_ALWAYS
+    int count = dxc_shown ? 2 : full;
+#else
     int count = dxc_shown ? 3 : full;
+#endif
     dxl_well(ui, right);
     dxl_list l;
     dxl_list_begin(ui, &l, "pad rows", dxl_inset(right, 4), count, ROW_H, DXL_LIST_WHOLE_ROWS);
@@ -566,10 +582,17 @@ void dxl_page_controller(dxl_shell *s, dxl_rect area, const char **why, const dx
                 const char *problem = dxl_profile_get(&s->run->session.profile, DXL_DXC_PROBLEM);
                 if (!able) *why = dxc_why;
                 else if (problem && *problem && dxl_setting_bool(&s->stores, dxc)) *why = problem;
+#ifdef DXL_DXC_ALWAYS
+                else if (dxc_shown)
+                    *why = "DXController, a mod by dsgls (GPLv3+), is always on here: the pad in every menu, "
+                           "conversation and device, a weapon and augmentation wheel, an on-screen keyboard. The "
+                           "game's own Settings, Controller holds the pad's settings. Never in multiplayer.";
+#else
                 else if (dxc_shown)
                     *why = "DXController, a mod by dsgls (GPLv3+), is on: the game's own Settings, Controller "
                            "holds the pad's settings, and the layout, buttons and tuning here wait while it is. "
                            "Never in multiplayer.";
+#endif
                 else *focused = dxc;
             }
         } else if (i == 1) {

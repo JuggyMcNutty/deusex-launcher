@@ -246,11 +246,121 @@ void dxl_shell_make_mod(dxl_shell *s, const dxl_mod *m) {
     if (dxl_profile_import_mod(&ss->profile, s->chosen.system_dir, &s->making_mod, 1, &s->plan, &e) != 0)
         snprintf(s->plan_error, sizeof s->plan_error, "%s", dxl_err_msg(&e));
     dxl_shell_begin_defaults(s);
+#ifdef DXL_MODS_FOLDER
+    /* The console's: made at once, as Your profile would make it, its name
+     * the mod's, its choices the console's defaults. */
+    if (s->plan_error[0]) {
+        dxl_shell_message(s, "Not made", "%s's profile: %s", m->name, s->plan_error);
+        dxl_shell_making_cancel(s);
+        return;
+    }
+    dxl_shell_make_now(s);
+#else
     s->focus[DXL_PAGE_IMPORT] = 0;
     dxl_shell_go(s, DXL_PAGE_IMPORT);
+#endif
 }
 
+#ifdef DXL_MODS_FOLDER
+/* ---- the console's Mods ----------------------------------------------- */
+
+/* Whether mod i is the one played: the profile in use is its. */
+static int mod_on(const dxl_shell *s, int i) {
+    const char *mod = dxl_profile_get(&s->run->session.profile, "Mod");
+    return mod && *mod && !strcmp(mod, s->mods.items[i].dir);
+}
+
+/* The profile that plays the game with no mod -- default, else the first
+ * such -- its id and name; -1 for none. */
+static int plain_profile(const dxl_shell *s, char *id, size_t id_size, char *name, size_t name_size) {
+    const dxl_session *ss = &s->run->session;
+    static char ids[64][DXL_PROFILE_ID_MAX + 1];
+    size_t n = dxl_profiles_list(&ss->xdg, ids, 64);
+    if (n > 64) n = 64;
+    int found = -1;
+    for (size_t i = 0; i < n; i++) {
+        dxl_profile p;
+        if (dxl_profile_open(&p, &ss->xdg, ids[i], NULL) != 0) continue;
+        const char *mod = dxl_profile_get(&p, "Mod");
+        int plain = !mod || !*mod;
+        if (plain && (found < 0 || !strcmp(ids[i], "default"))) {
+            found = (int)i;
+            const char *shown = dxl_profile_get(&p, "Name");
+            snprintf(name, name_size, "%.*s", dxl_utf8_fit(shown && *shown ? shown : ids[i], 95),
+                     shown && *shown ? shown : ids[i]);
+        }
+        dxl_profile_free(&p);
+    }
+    if (found < 0) return -1;
+    snprintf(id, id_size, "%s", ids[found]);
+    return 0;
+}
+
+/* The mods in the Mods folder beside the titles, and the game's folder's,
+ * each a switch: on, played with from now on through a profile of its own,
+ * made at its first switch; off, the game's own profile again. One on at a
+ * time, a mod's packages being the game's in their place. */
+static void console_mods(dxl_shell *s, dxl_rect r) {
+    dxl_ui *ui = &s->ui;
+    const dxl_theme *t = &ui->theme;
+    float w = r.w < 1000 ? r.w : 1000;
+    dxl_rect area = { r.x, r.y + 6, w, r.h - 6 };
+    dxl_rect buttons = dxl_cut_bottom(&area, 46);
+    dxl_cut_bottom(&area, 10);
+    dxl_rect help_r = dxl_cut_bottom(&area, 54);
+    dxl_cut_bottom(&area, 6);
+    const char *why = NULL;
+    char text[1600];
+    int toggled = -1;
+    if (!s->mods.count) {
+        dxl_paragraph(ui, area, DXL_FONT_BODY,
+                      "No mods yet. Put a mod's folder, the one with a System folder of its packages in it, in "
+                      "the Mods folder beside DXLauncher, and come back here: each mod is a switch, on to play "
+                      "with it, with saves and settings of its own.",
+                      t->text);
+    } else {
+        dxl_well(ui, area);
+        dxl_list l;
+        dxl_list_begin(ui, &l, "mods", dxl_inset(area, 4), s->mods.count, ROW_H, DXL_LIST_WHOLE_ROWS);
+        for (int i = 0; i < s->mods.count; i++) {
+            dxl_rect rr;
+            if (!dxl_list_rect(&l, i, &rr)) continue;
+            uint32_t id = dxl_list_row_id(&l, i);
+            int on = mod_on(s, i), was = on;
+            dxl_toggle(ui, id, rr, s->mods.items[i].name, &on, s->mod_rows[i].plays_not ? DXL_W_HELD : 0);
+            if (ui->focus == id) {
+                s->mod_sel = i;
+                snprintf(text, sizeof text, "%s", s->mod_rows[i].detail);
+                why = text;
+            }
+            if (on != was) toggled = i;
+        }
+        dxl_list_end(ui, &l);
+    }
+    if (why) dxl_paragraph_typed(ui, help_r, DXL_FONT_SMALL, why, t->help, ui->focus_since);
+    int back = dxl_button(ui, "mods back", dxl_cut_left(&buttons, 150), "Back", 0);
+    if (toggled >= 0) {
+        if (mod_on(s, toggled)) {
+            char id[DXL_PROFILE_ID_MAX + 1], name[96];
+            if (plain_profile(s, id, sizeof id, name, sizeof name) == 0) dxl_shell_use_profile(s, id, name);
+            else dxl_shell_message(s, "No profile without a mod",
+                                   "No profile plays the game without a mod: make one on Profiles.");
+        } else if (s->mod_rows[toggled].profiles) {
+            dxl_shell_use_profile(s, s->mod_rows[toggled].profile, s->mod_rows[toggled].profile_name);
+        } else {
+            dxl_shell_make_mod(s, &s->mods.items[toggled]);
+        }
+    } else if (back || ui->in.back) {
+        dxl_shell_go(s, DXL_PAGE_HOME);
+    }
+}
+#endif
+
 void dxl_page_mods(dxl_shell *s, dxl_rect r) {
+#ifdef DXL_MODS_FOLDER
+    console_mods(s, r);
+    return;
+#endif
     dxl_ui *ui = &s->ui;
     const dxl_theme *t = &ui->theme;
     dxl_session *ss = &s->run->session;

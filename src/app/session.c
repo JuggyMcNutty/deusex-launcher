@@ -294,7 +294,14 @@ char *dxl_session_instance_id(const dxl_session *s) {
 }
 
 char *dxl_session_mods_dir(const dxl_session *s) {
+#ifdef DXL_MODS_FOLDER
+    /* The console's: the Mods folder beside its titles, where a player
+     * drops a mod's folder. */
+    (void)s;
+    return dxl_xstrdup(DXL_MODS_FOLDER);
+#else
     return dxl_path_join(s->xdg.data, "mods");
+#endif
 }
 
 void dxl_session_mods(const dxl_session *s, const char *game_root, dxl_mod_list *l) {

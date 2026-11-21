@@ -336,6 +336,8 @@ const dxl_setting dxl_settings_table[] = {
 
     /* ---- Launcher ------------------------------------------------------------- */
     /* The engine and the game's folder, chosen by the page (screens/settings.c). */
+#ifndef DXL_GAME_FOLDER
+    /* The console's engine and game are where its deploy puts them. */
     { .id = "launcher.engine", .page = "Launcher", .label = "The engine",
       .help = "The DXEngine the game runs on: the launcher's own, beside it, or another -- a build of your own, "
               "one made for this system.",
@@ -343,6 +345,7 @@ const dxl_setting dxl_settings_table[] = {
     { .id = "profile.game", .page = "Launcher", .label = "The game's folder",
       .help = "The copy of Deus Ex this profile plays: another the launcher finds, or one shown to it.",
       .kind = DXL_SET_ACTION },
+#endif
     { .id = "launcher.reduced_motion", .page = "Launcher", .label = "Reduced motion",
       .help = "Pages come up at once, and the focus brackets jump instead of gliding.",
       .kind = DXL_SET_BOOL, .def = "0", .at = { LAUNCHER("ReducedMotion", DXL_CODEC_BOOL) } },

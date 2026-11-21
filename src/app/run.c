@@ -651,7 +651,20 @@ static void open_log(dxl_run *r, int beside) {
  * 0 to go on; -1 when the player quit there; else the exit code to stop
  * with. */
 static int first_run(dxl_run *r, const dxl_run_ui *ui, atomic_int *stop) {
-    if (ui && ui->view && !r->opt.import_only) {
+    int screens = ui && ui->view && !r->opt.import_only;
+#ifdef DXL_GAME_FOLDER
+    /* The console's game is where its deploy puts it: the profile made from
+     * there at once, as --game's below, with no first run's screens; with no
+     * game there, the first run's one page says where it goes. */
+    if (!r->opt.game) {
+        dxl_install in;
+        if (dxl_install_check(DXL_GAME_FOLDER, &in) == 0) r->opt.game = DXL_GAME_FOLDER;
+        else dxl_log("no game in %s (%s): the first run's page says where it goes", DXL_GAME_FOLDER, in.problem);
+        dxl_install_free(&in);
+    }
+    if (r->opt.game) screens = 0;
+#endif
+    if (screens) {
         int v = ui->view(ui->ctx, r, DXL_VIEW_FIRST_RUN);
         if (v == DXL_VIEW_UNANSWERED) return unanswered(r, stop, DXL_VIEW_FIRST_RUN);
         if (!v) return -1;

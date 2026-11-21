@@ -146,6 +146,9 @@ port_deploy() {
         esac
     done
     x360_xbdm sync "$APP" "$DEVICE_APPDIR" --exclude '*.log'
+    # The Mods folder a player drops a mod's folder in, there from the
+    # first deploy (DXL_MODS_FOLDER, port.cmake).
+    x360_xbdm mkdir "$DEVICE_APPDIR\\Mods" >/dev/null 2>&1 || true
     if [ "$game" = 1 ]; then
         local g="$DX_ROOT/gamefiles" args=() d p
         [ -f "$g/System/DeusEx.exe" ] || die "no Deus Ex in $g (no System/DeusEx.exe)"

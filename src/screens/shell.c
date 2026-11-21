@@ -238,7 +238,13 @@ void dxl_shell_enter(dxl_shell *s, dxl_run *r, dxl_view v) {
     dxl_page p = DXL_PAGE_HOME;
     switch (v) {
     case DXL_VIEW_FIRST_RUN: p = DXL_PAGE_WELCOME; break;
+#ifdef DXL_GAME_FOLDER
+    /* The console's game gone from its Game folder: where it goes, as the
+     * first run says it (DXL_PAGE_WELCOME), nothing to choose. */
+    case DXL_VIEW_INSTALL: p = DXL_PAGE_WELCOME; break;
+#else
     case DXL_VIEW_INSTALL: p = DXL_PAGE_FIND; break;
+#endif
     case DXL_VIEW_RECOVERY: p = DXL_PAGE_RECOVERY; break;
     case DXL_VIEW_GRAPHICS: p = DXL_PAGE_SETTINGS; s->settings_tab = 1; break;
     default: break;
@@ -681,6 +687,7 @@ static const char *page_title(dxl_page p) {
     }
 }
 
+#ifndef DXL_GAME_FOLDER
 /* The first run's three pages, as steps along the head; a new profile's
  * two. */
 static void steps(dxl_shell *s, float right, float y) {
@@ -700,6 +707,7 @@ static void steps(dxl_shell *s, float right, float y) {
         x -= 28;
     }
 }
+#endif
 
 static float head(dxl_shell *s, float m, float shift) {
     dxl_ui *ui = &s->ui;
@@ -719,10 +727,13 @@ static float head(dxl_shell *s, float m, float shift) {
     dxl_label_typed(ui, (dxl_rect){ x, 46, w * 0.6f, 36 }, DXL_FONT_HEADING, page_title(s->page), t->title_text,
                     DXL_W_LEFT, s->page_since);
     dxl_fill(ui, (dxl_rect){ x, 86, 56, 2 }, t->accent);
-    /* A mod's profile is made on one page: no steps. */
+    /* A mod's profile is made on one page: no steps; nor on the console,
+     * whose first run is one page. */
+#ifndef DXL_GAME_FOLDER
     if (!s->repoint && !s->making_mod.dir &&
         (s->page == DXL_PAGE_WELCOME || s->page == DXL_PAGE_FIND || s->page == DXL_PAGE_IMPORT))
         steps(s, x + w, 52);
+#endif
     return 108;
 }
 

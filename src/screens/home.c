@@ -83,7 +83,12 @@ void dxl_page_home(dxl_shell *s, dxl_rect r) {
      * height. */
     /* A mod's profile whose mod is gone, on a game that is there. */
     int mod_gone = ss->install.ok && s->profile_mod < 0;
+#ifdef DXL_GAME_FOLDER
+    /* The console's: no game's folder or engine to pick, and Mods. */
+    int n = 9 + (latest != NULL) + mod_gone;
+#else
     int n = 8 + (latest != NULL) + !ss->install.ok + mod_gone + !s->engine_ok;
+#endif
     float bh = 48, gap = 10;
     if (n * bh + (n - 1) * gap > menu.h) {
         gap = 6;
@@ -103,22 +108,30 @@ void dxl_page_home(dxl_shell *s, dxl_rect r) {
     /* What keeps it from playing, put right from here: the first focus. */
     uint32_t engine_id = dxl_ui_id(ui, "home engine");
     int game_fix = 0;
+#ifndef DXL_GAME_FOLDER
+    /* The console's game and engine are where its deploy puts them: none to
+     * pick (its Welcome says where the game goes). */
     if (!ss->install.ok) {
         game_fix = button(s, "home game", dxl_cut_top(&menu, bh), "The game's folder...", DXL_W_LEFT);
         dxl_cut_top(&menu, gap);
     }
+#endif
     if (mod_gone) {
         dxl_shell_mod_answer(s);
         if (button(s, "home mod", dxl_cut_top(&menu, bh), "The mod's folder...", DXL_W_LEFT))
             dxl_shell_mod_browse(s);
         dxl_cut_top(&menu, gap);
     }
+#ifdef DXL_GAME_FOLDER
+    (void)engine_id;
+#else
     if (!s->engine_ok) {
         dxl_shell_engine_answer(s, engine_id);
         if (button_id(s, engine_id, dxl_cut_top(&menu, bh), "The engine...", DXL_W_LEFT))
             dxl_shell_engine_pick(s, engine_id);
         dxl_cut_top(&menu, gap);
     }
+#endif
     int multiplayer = button(s, "home multiplayer", dxl_cut_top(&menu, bh), "Multiplayer", DXL_W_LEFT);
     dxl_cut_top(&menu, gap);
     int saves = button(s, "home saves", dxl_cut_top(&menu, bh), "Saves", DXL_W_LEFT);
@@ -129,6 +142,13 @@ void dxl_page_home(dxl_shell *s, dxl_rect r) {
     dxl_cut_top(&menu, gap);
     int profiles = button(s, "home profiles", dxl_cut_top(&menu, bh), "Profiles", DXL_W_LEFT);
     dxl_cut_top(&menu, gap);
+#ifdef DXL_MODS_FOLDER
+    /* The console's mods, each a toggle (screens/mods.c). */
+    int mods = button(s, "home mods", dxl_cut_top(&menu, bh), "Mods", DXL_W_LEFT);
+    dxl_cut_top(&menu, gap);
+#else
+    int mods = 0;
+#endif
     int about = button(s, "home about", dxl_cut_top(&menu, bh), "About", DXL_W_LEFT);
     dxl_cut_top(&menu, gap);
     int quit = button(s, "home quit", dxl_cut_top(&menu, bh), "Quit", DXL_W_LEFT);
@@ -200,6 +220,7 @@ void dxl_page_home(dxl_shell *s, dxl_rect r) {
     else if (shots) dxl_shell_go(s, DXL_PAGE_SHOTS);
     else if (settings) dxl_shell_go(s, DXL_PAGE_SETTINGS);
     else if (profiles) dxl_shell_go(s, DXL_PAGE_PROFILES);
+    else if (mods) dxl_shell_go(s, DXL_PAGE_MODS);
     else if (about) dxl_shell_go(s, DXL_PAGE_ABOUT);
     else if (quit) s->result = 0;
 }
