@@ -326,28 +326,49 @@ if [ "${#puts[@]}" -gt 0 ]; then
 fi
 
 say "== $name on $map, $secs s at most"
-# The dashboard settled first, some 45 s of it running. A launch some 30 s
-# after a run's end has now and then started no title, the console
-# freezing once and restarting once instead, before any of the engine's
-# code ran; why is not known. A launch is made once: a second one onto a
-# console that is restarting is no help.
-steady=0
-for _ in $(seq 1 90); do
-    case "$(x running 2>/dev/null || true)" in
-        *DXEngine*|*DXLauncher*|*lhelper*|'') steady=0 ;;
-        *) steady=$((steady + 1)) ;;
-    esac
-    [ "$steady" -ge 18 ] && break
-    sleep 2.5
-done
-[ "$steady" -ge 18 ] || die "the dashboard never settled"
+# The dashboard settled first, some 45 s of it running, asked every 5 s. A
+# launch some 30 s after a run's end has now and then started no title, the
+# console freezing once and restarting once instead, before any of the
+# engine's code ran, and the console has stopped answering once while a
+# dashboard came back between runs, no title launched; why is not known.
+# The console is asked little while its dashboard comes back: a run's
+# results are fetched once it has settled again. A launch is made once: a
+# second one onto a console that is restarting is no help.
+SETTLED="$CAP/runs/.x360-settled"
+settle() {
+    local steady=0 now last
+    # The run before this one saw it settled under 90 s ago: the dashboard
+    # still running is enough
+    last="$(cat "$SETTLED" 2>/dev/null || echo 0)"
+    if [ $(( $(date +%s) - last )) -lt 90 ]; then
+        case "$(x running 2>/dev/null || true)" in
+            *DXEngine*|*DXLauncher*|*lhelper*|'') ;;
+            *) date +%s > "$SETTLED"; return 0 ;;
+        esac
+    fi
+    for _ in $(seq 1 60); do
+        now="$(x running 2>/dev/null || true)"
+        case "$now" in
+            *DXEngine*|*DXLauncher*|*lhelper*|'') steady=0 ;;
+            *) steady=$((steady + 1)) ;;
+        esac
+        [ "$steady" -ge 9 ] && { date +%s > "$SETTLED"; return 0; }
+        sleep 5
+    done
+    printf '%s %s %s: the dashboard not settled in 5 min; xbdm %s\n' "$(date +'%F %T')" "$name" "$1" \
+        "$(x info >/dev/null 2>&1 && echo answering || echo 'not answering')" >> "$CAP/runs/x360-launches.txt"
+    return 1
+}
+settle "before its launch" || die "the dashboard never settled"
 launched_at="$(date +%T)"
 started=$SECONDS
+# A title comes: the dashboard settles anew after it
+rm -f "$SETTLED"
 x launch "$APPDIR\\DXEngine.xex" >/dev/null
 seen=0
-for _ in $(seq 1 45); do
+for _ in $(seq 1 30); do
     case "$(x running 2>/dev/null || true)" in *DXEngine*) seen=1; break ;; esac
-    sleep 2
+    sleep 3
 done
 if [ "$seen" != 1 ]; then
     printf '%s %s launched, no title after 90 s; running: %s\n' "$(date +%F) $launched_at" "$name" \
@@ -357,15 +378,16 @@ fi
 printf '%s %s launched, the title running %d s after\n' "$(date +%F) $launched_at" "$name" $((SECONDS - started)) \
     >> "$CAP/runs/x360-launches.txt"
 now=""
-for _ in $(seq 1 $(( (secs + 180) / 2 ))); do
+for _ in $(seq 1 $(( (secs + 180) / 5 ))); do
     now="$(x running 2>/dev/null || true)"
     case "$now" in
         *DXEngine*) ;;
         *) break ;;
     esac
-    sleep 2
+    sleep 5
 done
 case "$now" in *DXEngine*) die "the engine's title still runs after $((secs + 180)) s" ;; esac
+settle "after its title ended" || die "the dashboard never settled after the run; its results are on the console in game:\\dxcap\\run"
 
 say "== its log, shots and files"
 x get "$APPDIR\\DXEngine.log" "$run/engine.log" >/dev/null

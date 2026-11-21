@@ -108,8 +108,10 @@ back what a run that never finished left -- the console's saves, what it put the
 words -- and takes the runs' folder away. The engine is launched once, after the dashboard has
 run some 45 s, and a title not running 90 s after stops the run: a launch some 30 s after a run's
 end has now and then started no title, the console freezing once and restarting once instead,
-before any of the engine's code ran, and why is not known ([Gotchas](#gotchas)). Each launch's
-outcome is a line of `build/dxcap/runs/x360-launches.txt`. The log, the shots, the inis as the
+before any of the engine's code ran, and why is not known ([Gotchas](#gotchas)). The console is
+asked little while its dashboard comes back, every 5 s, and a run's results are fetched once it
+has settled again. Each launch's outcome, and a dashboard that never settles, is a line of
+`build/dxcap/runs/x360-launches.txt`. The log, the shots, the inis as the
 run left them and its engine folder land in `build/dxcap/runs/x360-<console>-<time>`, beside the
 desktop's `dxe-` runs to compare: the logged lines by their words, the shots side by side, a
 recording by `tools/dxcap/sound.py`. The desktop's at the console's frame rate, `DXCAP_FPS=9`,
