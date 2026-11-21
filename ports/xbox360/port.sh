@@ -1,0 +1,153 @@
+# The Xbox 360 on its retail kernel: an RGH or JTAG console running
+# DashLaunch with xbdm. DXEngine is a title of its own, DXEngine.xex,
+# cross-built by xsdk's toolchain (GCC for powerpc-xsdk-elf) against xsdk,
+# its SDL3 (SDL-xenon) and its Vulkan (vulkan4xenon), each pinned below by
+# commit. The launcher is not built for the console yet: the engine comes
+# first (README.md). The app goes to the console, starts there and is read
+# back over xbdm (tools/xbdm.py).
+PORT_DESC="Xbox 360 (RGH or JTAG, xsdk): DXEngine as a title, cross-built; the launcher to come"
+PORT_ENGINE=1
+PORT_LAUNCHER=""
+PORT_ENGINE_FILES="DXEngine.xex DXEngine.pk3"
+
+# The console, its xbdm on TCP 730, and the app's folder as xbdm names it:
+# game:\ to the titles started from there.
+DEVICE=${DEVICE:-192.168.1.118}
+DEVICE_APPDIR=${DEVICE_APPDIR:-'Hdd:\Apps\DeusEx'}
+
+# xsdk and the libraries ported to it publish no releases: each is pinned
+# by commit, and they move together, as a change of xsdk's toolchain
+# (tools/toolchain/) changes the ABI everything is built for.
+XSDK_COMMIT=9e6de98f6b5d737bce0fecd2864edae94bdd2637
+SDL_XENON_COMMIT=adb87a744ae056f1849718770cf198fa6c4899f9
+VULKAN4XENON_COMMIT=2901d33c153498bd91a7b9ea8dad546f5ef747a6
+
+X360_PREFIX="$DX_DEPS/prefix/xbox360"
+X360_SDL="$DX_DEPS/src/SDL-xenon-${SDL_XENON_COMMIT:0:12}"
+X360_VULKAN="$DX_DEPS/src/vulkan4xenon-${VULKAN4XENON_COMMIT:0:12}"
+
+x360_xbdm() { python3 -I "$PORT_DIR/tools/xbdm.py" --host "$DEVICE" "$@"; }
+
+# What the toolchain file (toolchain.cmake) reads: xsdk's checkout, its
+# toolchain and the prefix the libraries below are installed in.
+x360_paths() {
+    mkdir -p "$X360_PREFIX"
+    {
+        printf '# Written by ports/xbox360/port.sh (port_deps): where toolchain.cmake finds xsdk.\n'
+        printf 'set(XSDK_DIR "%s")\n' "$DX_XSDK"
+        printf 'set(XSDK_TOOLCHAIN "%s" CACHE PATH "" FORCE)\n' "$DX_XSDK_GCC"
+        printf 'set(X360_PREFIX "%s")\n' "$X360_PREFIX"
+    } > "$X360_PREFIX/paths.cmake.part"
+    mv "$X360_PREFIX/paths.cmake.part" "$X360_PREFIX/paths.cmake"
+}
+
+# SDL-xenon, SDL 3.4.10 for xsdk, static, into deps/prefix/xbox360; again
+# whenever it or the toolchain it is built with moves.
+x360_sdl3() {
+    local recipe="SDL-xenon $SDL_XENON_COMMIT, xsdk $XSDK_COMMIT, ${DX_XSDK_GCC##*/}"
+    if [ "$(cat "$X360_PREFIX/.dx-sdl3" 2>/dev/null)" = "$recipe" ]; then
+        say "SDL-xenon present: $X360_PREFIX"
+        return 0
+    fi
+    local b; b="$(mktemp -d)"
+    say "building SDL-xenon ..."
+    cmake -S "$X360_SDL" -B "$b/build" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PORT_DIR/toolchain.cmake" \
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$X360_PREFIX" -DCMAKE_INSTALL_LIBDIR=lib \
+        -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_TEST_LIBRARY=OFF \
+        >"$b/configure.log" 2>&1 || { tail -30 "$b/configure.log" >&2; die "SDL-xenon would not configure"; }
+    cmake --build "$b/build" >"$b/build.log" 2>&1 || { tail -30 "$b/build.log" >&2; die "SDL-xenon would not build"; }
+    cmake --install "$b/build" >/dev/null
+    printf '%s\n' "$recipe" > "$X360_PREFIX/.dx-sdl3"
+    rm -rf "$b"
+    say "SDL-xenon built: $X360_PREFIX"
+}
+
+# vulkan4xenon's library, by its own Makefile in its checkout, then into
+# deps/prefix/xbox360 with its headers and the Vulkan headers it carries.
+x360_vulkan() {
+    local recipe="vulkan4xenon $VULKAN4XENON_COMMIT, xsdk $XSDK_COMMIT, ${DX_XSDK_GCC##*/}"
+    if [ "$(cat "$X360_PREFIX/.dx-vulkan" 2>/dev/null)" = "$recipe" ]; then
+        say "vulkan4xenon present: $X360_PREFIX"
+        return 0
+    fi
+    say "building vulkan4xenon ..."
+    make -C "$X360_VULKAN" clean >/dev/null 2>&1 || true
+    make -C "$X360_VULKAN" -j"$(nproc)" XSDK="$DX_XSDK" TOOLCHAIN="$DX_XSDK_GCC/bin/powerpc-xsdk-elf-" \
+        build/libvulkan4xenon.a >"$X360_PREFIX/vulkan4xenon-build.log" 2>&1 ||
+        { tail -30 "$X360_PREFIX/vulkan4xenon-build.log" >&2; die "vulkan4xenon would not build"; }
+    mkdir -p "$X360_PREFIX/lib" "$X360_PREFIX/include"
+    cp "$X360_VULKAN/build/libvulkan4xenon.a" "$X360_PREFIX/lib/"
+    cp -a "$X360_VULKAN/include/." "$X360_VULKAN/third_party/vulkan-headers/include/." "$X360_PREFIX/include/"
+    rm -f "$X360_PREFIX/vulkan4xenon-build.log"
+    printf '%s\n' "$recipe" > "$X360_PREFIX/.dx-vulkan"
+    say "vulkan4xenon built: $X360_PREFIX"
+}
+
+port_deps() {
+    dx_fetch_xsdk "$XSDK_COMMIT"
+    dx_fetch_git https://github.com/xenosworks/SDL-xenon.git "$SDL_XENON_COMMIT" "$X360_SDL"
+    dx_fetch_git https://github.com/xenosworks/vulkan4xenon.git "$VULKAN4XENON_COMMIT" "$X360_VULKAN"
+    x360_paths
+    x360_sdl3
+    x360_vulkan
+}
+
+# In the app's licenses/, the notices of what DXEngine.xex carries besides
+# the engine's own (DXEngine-LICENSE.md): xsdk's, with the libxenon and
+# Xenia code its THIRD_PARTY_NOTICES.md names, vulkan4xenon's, SDL-xenon's,
+# and newlib's, the C library, from the toolchain's own source archive.
+# libgcc and libstdc++ come under the GCC Runtime Library Exception, which
+# asks nothing of a program built with them.
+port_stage() {
+    dx_xsdk_paths "$XSDK_COMMIT"
+    local l="$APP/licenses" newlib
+    mkdir -p "$l"
+    cp "$DX_XSDK/LICENSE" "$l/xsdk-LICENSE.txt"
+    cp "$DX_XSDK/THIRD_PARTY_NOTICES.md" "$l/xsdk-THIRD_PARTY_NOTICES.md"
+    cp "$X360_VULKAN/LICENSE" "$l/vulkan4xenon-LICENSE.txt"
+    cp "$X360_VULKAN/THIRD_PARTY_NOTICES.md" "$l/vulkan4xenon-THIRD_PARTY_NOTICES.md"
+    cp "$X360_SDL/LICENSE.txt" "$l/SDL-xenon-LICENSE.txt"
+    newlib="$(ls "$DX_XSDK_SRC"/newlib-*.tar.gz | head -n 1)"
+    tar -xOzf "$newlib" "$(basename "$newlib" .tar.gz)/COPYING.NEWLIB" > "$l/newlib-COPYING.NEWLIB.txt" ||
+        die "no COPYING.NEWLIB in $newlib"
+}
+
+# The game's own folders, from the gamefiles/ beside the repositories: not
+# the IDA databases beside its DLLs, crash dumps, logs, a mod's folder or the
+# engine's own inis there.
+X360_GAME_FOLDERS="Help Maps Music Sounds System Textures"
+X360_GAME_SKIP="*.i64 *.id0 *.id1 *.id2 *.nam *.til *.crash-* *.log DXE-*.ini Running.ini"
+
+# Sends the staged app to the console's DEVICE_APPDIR (only what changed,
+# each file read back; tools/xbdm.py sync). --game sends the player's game
+# too, into the app's Game folder: once, as it is 750 MB. --run starts the
+# engine after, and prints its log until it ends.
+port_deploy() {
+    local game=0 run=0 a
+    for a in "$@"; do
+        case "$a" in
+            --game) game=1 ;;
+            --run)  run=1 ;;
+            *) die "deploy takes --game and --run, not '$a'" ;;
+        esac
+    done
+    x360_xbdm sync "$APP" "$DEVICE_APPDIR" --exclude '*.log'
+    if [ "$game" = 1 ]; then
+        local g="$DX_ROOT/gamefiles" args=() d p
+        [ -f "$g/System/DeusEx.exe" ] || die "no Deus Ex in $g (no System/DeusEx.exe)"
+        for d in $X360_GAME_FOLDERS; do args+=(--only "$d"); done
+        set -f
+        for p in $X360_GAME_SKIP; do args+=(--exclude "$p"); done
+        set +f
+        x360_xbdm sync "$g" "$DEVICE_APPDIR\\Game" "${args[@]}"
+    fi
+    [ "$run" = 0 ] || port_run
+}
+
+# Starts the engine on the console, as the dashboard would, and prints its
+# log (game:\DXEngine.log) as it comes, until the title ends.
+port_run() {
+    local xex="$DEVICE_APPDIR\\DXEngine.xex"
+    x360_xbdm launch "$xex"
+    x360_xbdm tail "$DEVICE_APPDIR\\DXEngine.log" --while "$xex" --from-start
+}
