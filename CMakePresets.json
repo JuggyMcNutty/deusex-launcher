@@ -16,10 +16,17 @@
       "name": "linux-x86_64",
       "inherits": "port",
       "displayName": "Linux x86_64 (native: the host build, deusex-launcher, dxl-cli, dxl-shots and the tests)"
+    },
+    {
+      "name": "xbox360",
+      "inherits": "port",
+      "displayName": "Xbox 360 (xsdk's toolchain: DXLauncher's title, DXLauncher.xex)",
+      "toolchainFile": "${sourceDir}/ports/xbox360/toolchain.cmake"
     }
   ],
   "buildPresets": [
-    { "name": "linux-x86_64",    "configurePreset": "linux-x86_64" }
+    { "name": "linux-x86_64",    "configurePreset": "linux-x86_64" },
+    { "name": "xbox360",         "configurePreset": "xbox360" }
   ],
   "testPresets": [
     {

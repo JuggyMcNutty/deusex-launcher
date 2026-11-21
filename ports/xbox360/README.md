@@ -3,7 +3,7 @@
 The Xbox 360 on its retail kernel and dashboard: an RGH or JTAG console running DashLaunch with
 xbdm, the debug monitor. The engine is a title of its own, `DXEngine.xex`, cross-built from a PC
 by the toolchain of [xsdk](https://github.com/xenosworks/xsdk), a homebrew SDK built from public
-reverse engineering. DXLauncher is not built for the console: the engine comes first.
+reverse engineering. DXLauncher is a title of its own there too, `DXLauncher.xex`, beside it.
 
 ## Status
 
@@ -11,15 +11,17 @@ The engine runs on the console, its port DXEngine's `xbox360` branch. As a dedic
 Liberty Island loads and its scripts run as on the desktop, the server's screen on the TV. As the
 game, the intro and Liberty Island play on the TV at 720p, drawn by the Vulkan device on
 vulkan4xenon as on the desktop, its HUD too, or by the software device, and the sound device
-starts. Liberty Island draws at 8.5 frames a second, the CPU's 99 ms of each frame's drawing the
-limit; no pad has been tried and no sound listened to ([Verified](#verified)).
+starts. Liberty Island draws at 9.3 frames a second, the CPU's 91 ms of each frame's drawing the
+limit; a save made there loads on the PC and the PC's there. DXLauncher's title starts there, its
+first-run page on the TV at 720p; its hand-over to the engine's title and the engine's hand-back
+are to come. No pad has been tried and no sound listened to ([Verified](#verified)).
 
 ## Build and run
 
 ```sh
 # from Port Ex Machina
 scripts/dx.sh deps   xbox360          # xsdk, its toolchain, SDL-xenon and vulkan4xenon
-scripts/dx.sh build  xbox360          # DXEngine.xex (no launcher for the console)
+scripts/dx.sh build  xbox360          # DXEngine.xex, and DXLauncher.xex by the xbox360 preset
 scripts/dx.sh deploy xbox360 --game   # build, stage, send the app, and the game once
 scripts/dx.sh run    xbox360          # start the engine there, its log here until it ends
 ```
@@ -77,6 +79,7 @@ The branch is linux-x86_64's launcher, with this port in place of linux-x86_64's
 | Edit | Its own files | Shared files touched |
 |---|---|---|
 | The port: xsdk's toolchain, the engine alone, its window by an SDL3 video driver of the port's own, its words in `packaging/DXEngine.args`, the console reached over xbdm | `ports/xbox360/*` | `CMakePresets.json` (the host preset native); `ports/linux-x86_64/` down to its `port.cmake`, the host build |
+| DXLauncher a title of its own: the console's platform code where POSIX's will not do -- a drive as a path's root, no links, its files in `game:/DXLauncher`, one title at a time (no second launcher, no child program: the game handed over by `xsdk_launch`), the GPU named, no trash and no app menu -- the finder's places the console's drives, SQLite without an operating-system layer, SDL-xenon prebuilt | `src/platform/xbox360/*`, `src/core/finder_places_xbox360.c`, `cmake/sqlite_no_os.c` | `CMakeLists.txt` (a port's `DXL_OS`, a platform file it has none of POSIX's; a console's title packed by `elf2xex`); `CMakePresets.json` (`xbox360`); `cmake/deps.cmake` (a port's prebuilt SDL3 and system libraries); `cmake/sqlite.cmake` (no operating-system layer) |
 
 ## The device, as measured
 
@@ -121,6 +124,9 @@ Read over xbdm (`tools/xbdm.py info`) on the owner's console:
   `tools/netlog.py` on the PC keeps both, timed, so the last steps before the console stopped,
   and whether it was the console or the engine that stopped, are there.
 - **The title's log** is beside its `.xex`, named after it, and can be read while it runs.
+- **What xsdk's present shows reaches no xbdm screenshot** (below): the port's SDL3 driver saves
+  its window's frame as `shot.bmp` beside the title when a file `shot.request` is put there
+  (`tools/xbdm.py put`), a development aid that shows DXLauncher's pages.
 - **xbdm's screenshot is the kernel's front buffer**: the Vulkan device's frames, which
   vulkan4xenon's swapchain presents there, come out whole at 1280x720; what xsdk's own present
   shows, the software device's frames and the server's screen, never reaches it, and xbdm reads

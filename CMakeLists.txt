@@ -27,6 +27,24 @@ set(DXL_PORT_DEPS_DEFAULT "auto")   # where SDL3, SDL3_ttf and libxmp come from:
 set(DXL_PORT_DEPS_ENV "")       # VAR=value words for the vendored libraries' configure steps
 set(DXL_PORT_DEPS_C_FLAGS "")   # and their C flags
 include("${DXL_ROOT}/ports/${DXL_PORT}/port.cmake")
+
+# The platform's code: POSIX's, or the one a port's port.cmake names
+# (DXL_OS: the Xbox 360's xbox360), with the places the finder looks in.
+if(NOT DXL_OS)
+    set(DXL_OS posix)
+endif()
+if(NOT DXL_PLACES)
+    set(DXL_PLACES src/core/finder_places.c)
+endif()
+# A platform file the port's own platform has none of is POSIX's (the Xbox
+# 360's os.c: xsdk gives POSIX's calls there).
+foreach(name fs folders instance wait os startup process gpu_probe desktop trash net)
+    if(EXISTS "${DXL_ROOT}/src/platform/${DXL_OS}/${name}.c")
+        set(DXL_PLATFORM_${name} src/platform/${DXL_OS}/${name}.c)
+    else()
+        set(DXL_PLATFORM_${name} src/platform/posix/${name}.c)
+    endif()
+endforeach()
 set(DXL_PORT_DEPS "${DXL_PORT_DEPS_DEFAULT}" CACHE STRING
     "Where SDL3, SDL3_ttf and libxmp come from: auto, system or vendored (cmake/deps.cmake)")
 include("${DXL_ROOT}/cmake/deps.cmake")
@@ -91,7 +109,7 @@ add_library(dxl_core STATIC
     src/core/gamespy.c
     src/core/servers.c
     src/core/finder.c
-    src/core/finder_places.c
+    ${DXL_PLACES}
     src/core/settings.c
     src/core/settings_table.c
     src/core/advice.c
@@ -104,11 +122,11 @@ add_library(dxl_core STATIC
     src/core/theme_colors.c
     src/core/saves.c
     src/core/shotlist.c
-    src/platform/posix/fs.c
-    src/platform/posix/folders.c
-    src/platform/posix/instance.c
-    src/platform/posix/wait.c
-    src/platform/posix/os.c
+    ${DXL_PLATFORM_fs}
+    ${DXL_PLATFORM_folders}
+    ${DXL_PLATFORM_instance}
+    ${DXL_PLATFORM_wait}
+    ${DXL_PLATFORM_os}
 )
 target_include_directories(dxl_core PUBLIC src)
 # SQLite for Lutris' games database (cmake/sqlite.cmake).
@@ -119,12 +137,12 @@ target_link_libraries(dxl_core PUBLIC m dxl_sqlite)
 # them (platform/process.h), the crash-isolated GPU probe, the app menu's
 # entry, the desktop's trash, and the network.
 add_library(dxl_platform STATIC
-    src/platform/posix/startup.c
-    src/platform/posix/process.c
-    src/platform/posix/gpu_probe.c
-    src/platform/posix/desktop.c
-    src/platform/posix/trash.c
-    src/platform/posix/net.c
+    ${DXL_PLATFORM_startup}
+    ${DXL_PLATFORM_process}
+    ${DXL_PLATFORM_gpu_probe}
+    ${DXL_PLATFORM_desktop}
+    ${DXL_PLATFORM_trash}
+    ${DXL_PLATFORM_net}
 )
 # The GPU probe dlopens the Vulkan loader and EGL rather than linking them;
 # their headers come from the sysroot on a cross build, else the host's.
@@ -192,9 +210,22 @@ target_link_libraries(dxl_screens PUBLIC dxl_ui dxl_app)
 # scripts and for looking.
 add_executable(deusex-launcher src/main.c)
 target_link_libraries(deusex-launcher PRIVATE dxl_screens)
-add_executable(dxl-cli src/cli_main.c)
-target_link_libraries(dxl-cli PRIVATE dxl_app)
-foreach(program deusex-launcher dxl-cli)
+if(DXL_PORT_TITLE)
+    # A console's title (port.cmake's DXL_PORT_TITLE: the Xbox 360's): the
+    # launcher alone, packed by xsdk's elf2xex as <title>.xex beside it; no
+    # command line there, nor the PC's shots
+    set(dxl_programs deusex-launcher)
+    add_custom_command(TARGET deusex-launcher POST_BUILD
+        COMMAND python3 "${XSDK_DIR}/tools/elf2xex.py" ${DXL_PORT_XEX_ARGS}
+            "$<TARGET_FILE:deusex-launcher>" "$<TARGET_FILE_DIR:deusex-launcher>/${DXL_PORT_TITLE}.xex"
+        COMMAND chmod +x "$<TARGET_FILE_DIR:deusex-launcher>/${DXL_PORT_TITLE}.xex"
+        VERBATIM)
+else()
+    add_executable(dxl-cli src/cli_main.c)
+    target_link_libraries(dxl-cli PRIVATE dxl_app)
+    set(dxl_programs deusex-launcher dxl-cli)
+endif()
+foreach(program ${dxl_programs})
     target_compile_definitions(${program} PRIVATE DXL_VERSION="${DXL_VERSION}")
     if(DXL_PORT_LINK_OPTIONS)
         target_link_options(${program} PRIVATE ${DXL_PORT_LINK_OPTIONS})
@@ -203,20 +234,28 @@ foreach(program deusex-launcher dxl-cli)
 endforeach()
 
 # dxl-shots: every page drawn offscreen, for review and for the tests
-# (tools/shots.c). Not part of the app.
-add_executable(dxl-shots tools/shots.c)
-target_link_libraries(dxl-shots PRIVATE dxl_screens)
-target_compile_definitions(dxl-shots PRIVATE DXL_SHOTS_FONTS="${DXL_ROOT}/data/fonts")
-# The scenes' saves, written as the tests write theirs (tests/upkg_writer.h).
-target_include_directories(dxl-shots PRIVATE tests)
+# (tools/shots.c). Not part of the app, nor built for a console's title.
+if(NOT DXL_PORT_TITLE)
+    add_executable(dxl-shots tools/shots.c)
+    target_link_libraries(dxl-shots PRIVATE dxl_screens)
+    target_compile_definitions(dxl-shots PRIVATE DXL_SHOTS_FONTS="${DXL_ROOT}/data/fonts")
+    # The scenes' saves, written as the tests write theirs (tests/upkg_writer.h).
+    target_include_directories(dxl-shots PRIVATE tests)
+endif()
 
 # The app as it ships, one flat folder (cmake --install <build> --prefix
 # <app>; Port Ex Machina's scripts/dx.sh stage adds the engine): the
 # programs, data/ and the notices of what is in them; DXController's files
 # by cmake/dxcontroller.cmake.
-install(TARGETS deusex-launcher dxl-cli RUNTIME DESTINATION .)
-install(FILES data/renderers.ini data/engine-settings.json.default
-              data/io.github.juggymcnutty.DXLauncher.desktop.in DESTINATION data)
+if(DXL_PORT_TITLE)
+    # No app menu there, and its entry's name past FATX's 42 characters
+    install(PROGRAMS "$<TARGET_FILE_DIR:deusex-launcher>/${DXL_PORT_TITLE}.xex" DESTINATION .)
+    install(FILES data/renderers.ini data/engine-settings.json.default DESTINATION data)
+else()
+    install(TARGETS deusex-launcher dxl-cli RUNTIME DESTINATION .)
+    install(FILES data/renderers.ini data/engine-settings.json.default
+                  data/io.github.juggymcnutty.DXLauncher.desktop.in DESTINATION data)
+endif()
 install(DIRECTORY data/fonts DESTINATION data)
 install(FILES THIRD-PARTY.md DESTINATION .)
 

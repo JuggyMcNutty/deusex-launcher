@@ -5,9 +5,9 @@
 # commit. The launcher is not built for the console yet: the engine comes
 # first (README.md). The app goes to the console, starts there and is read
 # back over xbdm (tools/xbdm.py).
-PORT_DESC="Xbox 360 (RGH or JTAG, xsdk): DXEngine as a title, cross-built; the launcher to come"
+PORT_DESC="Xbox 360 (RGH or JTAG, xsdk): DXEngine and DXLauncher as titles of their own, cross-built"
 PORT_ENGINE=1
-PORT_LAUNCHER=""
+PORT_LAUNCHER="DXLauncher.xex"
 PORT_ENGINE_FILES="DXEngine.xex DXEngine.pk3"
 
 # The console, its xbdm on TCP 730, and the app's folder as xbdm names it:

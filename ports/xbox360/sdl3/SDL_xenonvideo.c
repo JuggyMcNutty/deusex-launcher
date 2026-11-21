@@ -40,6 +40,14 @@
 #define XENON_HEIGHT 720
 #define XENON_SURFACE "SDL.internal.window.surface"
 #define XENON_FRAME_TIMEOUT_MS 5000
+// A development aid: twice a second the events' pump looks for
+// XENON_SHOT_REQUEST beside the title and, when it is there, saves the
+// window's framebuffer as last drawn as XENON_SHOT and removes the request
+// -- what xsdk's present shows reaching no screenshot of xbdm's (README.md,
+// Gotchas), and a page that waits drawing no frame to look in
+#define XENON_SHOT_EVERY_MS 500
+#define XENON_SHOT_REQUEST "game:/shot.request"
+#define XENON_SHOT "game:/shot.bmp"
 
 // vulkan4xenon's, renamed by the port's build; absent from a title that links none
 extern VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL v4x_vkGetInstanceProcAddr(VkInstance instance, const char *pName)
@@ -51,6 +59,8 @@ struct SDL_VideoData
     uint32_t width;    // the front buffers' size, which xsdk_present_open gives
     uint32_t height;
     Uint32 *row;       // a row of the surface with its bytes in the display's order
+    SDL_Surface *shown; // the window's framebuffer, which a shot saves
+    Uint64 looked;     // when the shot's request was last looked for
 };
 
 static bool XENON_VideoInit(SDL_VideoDevice *_this)
@@ -133,6 +143,7 @@ static bool XENON_CreateWindowFramebuffer(SDL_VideoDevice *_this, SDL_Window *wi
         return false;
     }
     SDL_SetSurfaceProperty(SDL_GetWindowProperties(window), XENON_SURFACE, surface);
+    _this->internal->shown = surface;
     *format = SDL_PIXELFORMAT_XRGB8888;
     *pixels = surface->pixels;
     *pitch = surface->pitch;
@@ -187,6 +198,7 @@ static bool XENON_UpdateWindowFramebuffer(SDL_VideoDevice *_this, SDL_Window *wi
 
 static void XENON_DestroyWindowFramebuffer(SDL_VideoDevice *_this, SDL_Window *window)
 {
+    _this->internal->shown = NULL;
     SDL_ClearProperty(SDL_GetWindowProperties(window), XENON_SURFACE);
     XENON_ClosePresent(_this->internal);
 }
@@ -289,6 +301,16 @@ static void XENON_Vulkan_DestroySurface(SDL_VideoDevice *_this, VkInstance insta
 
 static void XENON_PumpEvents(SDL_VideoDevice *_this)
 {
+    SDL_VideoData *data = _this->internal;
+    Uint64 now = SDL_GetTicks();
+    if (data->shown && now - data->looked >= XENON_SHOT_EVERY_MS) {
+        SDL_PathInfo info;
+        data->looked = now;
+        if (SDL_GetPathInfo(XENON_SHOT_REQUEST, &info)) {
+            SDL_RemovePath(XENON_SHOT_REQUEST);
+            SDL_SaveBMP(data->shown, XENON_SHOT);
+        }
+    }
 }
 
 static void XENON_Destroy(SDL_VideoDevice *device)

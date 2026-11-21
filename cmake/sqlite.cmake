@@ -37,6 +37,14 @@ target_include_directories(dxl_sqlite SYSTEM PUBLIC "${dxl_sqlite_src}/${dxl_sql
 target_compile_definitions(dxl_sqlite PRIVATE SQLITE_OMIT_LOAD_EXTENSION SQLITE_OMIT_DEPRECATED
                            SQLITE_OMIT_SHARED_CACHE SQLITE_DQS=0 SQLITE_DEFAULT_MEMSTATUS=0)
 target_compile_options(dxl_sqlite PRIVATE -w)
+# A port without POSIX's files under SQLite (port.cmake's
+# DXL_PORT_SQLITE_NO_OS: the Xbox 360's, which has no Lutris to read): no
+# operating-system layer, so no database opens and the finder passes the
+# games database by (cmake/sqlite_no_os.c)
+if(DXL_PORT_SQLITE_NO_OS)
+    target_compile_definitions(dxl_sqlite PRIVATE SQLITE_OS_OTHER=1 SQLITE_THREADSAFE=0)
+    target_sources(dxl_sqlite PRIVATE "${DXL_ROOT}/cmake/sqlite_no_os.c")
+endif()
 find_package(Threads REQUIRED)
 target_link_libraries(dxl_sqlite PUBLIC Threads::Threads m)
 message(STATUS "dxl: SQLite ${dxl_sqlite_version}, built here from cmake/deps.lock's amalgamation")
