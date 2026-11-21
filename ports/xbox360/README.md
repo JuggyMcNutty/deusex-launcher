@@ -82,8 +82,10 @@ the engine on the console as DXEngine's `tools/dxcap.sh dxe` runs it on the desk
 a console class of the DXCapture package, built by `dxcap.sh compile`, drives the game, its ini
 the game's as `dxcap.sh` makes a dxe run's (no uplink, full screen), its Settings.json dxcap's
 Vulkan one without multisampling. The engine's own `DXEngine.args` is the run's while it runs and
-put back after; the engine starts once the dashboard has run some 20 s, a title started while
-it still loads having frozen the console, and is started again where it is not seen running.
+put back after. The engine is launched once, after the dashboard has run some 45 s, and a title
+not running 90 s after stops the run: a launch some 30 s after a run's end has now and then
+started no title, the console freezing once and restarting once instead, before any of the
+engine's code ran, and why is not known ([Gotchas](#gotchas)).
 The log and the shots land in `build/dxcap/runs/x360-<console>-<time>`, beside the desktop's
 `dxe-` runs to compare: the logged lines by their words, the shots side by side. The desktop's at
 the console's frame rate, `DXCAP_FPS=9`, sets the physics' steps apart from what the engine
@@ -145,6 +147,11 @@ Read over xbdm (`tools/xbdm.py info`) on the owner's console:
 - **The output must be progressive**, 720p or 1080p over HDMI or component: on a 480i or 1080i
   output, vulkan4xenon's swapchain fails.
 - **FATX takes names of 42 characters at most**; `tools/xbdm.py sync` refuses a longer one.
+- **A launch over xbdm now and then starts no title.** Of some fifteen made 20 to 30 s after a
+  run's engine ended, three did not start it: once the console froze until it was restarted,
+  once the dashboard stayed, once the console restarted itself; none of the engine's code had
+  run (its log has no line of them). Why is not known. `tools/consolecap.sh` launches once, after
+  the dashboard has run 45 s, and stops where no title comes.
 - **A stack overflow hangs the console** until it is restarted, and a title has no fault
   handler: a crash ends it within seconds, the dashboard back, its log stopped where it was.
 - **A 64-bit store into the GPU's write-combined memory at an address not 8-byte aligned hangs

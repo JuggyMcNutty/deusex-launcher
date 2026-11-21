@@ -21,8 +21,8 @@
 #
 # The run's files go to the console's game:\dxcap, the engine's own
 # DXEngine.args beside its title is the run's while it runs and put back
-# after; the engine is started once the dashboard has run some 20 s,
-# settled. Its log and shots land in build/dxcap/runs/x360-<console>-<time>,
+# after; the engine is started once, after the dashboard has run some 45
+# s, and a title not running 90 s after stops the run. Its log and shots land in build/dxcap/runs/x360-<console>-<time>,
 # the shots as PNGs too, and the log's DXCapture lines, errors and
 # Unimplemented natives are printed.
 set -euo pipefail
@@ -112,31 +112,29 @@ put_back() { "${XBDM[@]}" put "$run/DXEngine.args.before" "$APPDIR\\DXEngine.arg
 trap put_back EXIT
 
 say "== $console on $map, $secs s at most"
-# The dashboard settled first, some 20 s of it running: a title started
-# while the dashboard is still loading -- as the last run's end hands back
-# to it -- froze the console before the title's first line
+# The dashboard settled first, some 45 s of it running. A launch some 30 s
+# after a run's end has now and then started no title, the console
+# freezing once and restarting once instead, before any of the engine's
+# code ran; why is not known. A launch is made once: a second one onto a
+# console that is restarting is no help.
 steady=0
-for _ in $(seq 1 60); do
+for _ in $(seq 1 90); do
     case "$("${XBDM[@]}" running 2>/dev/null || true)" in
         *DXEngine*|*DXLauncher*|*lhelper*|'') steady=0 ;;
         *) steady=$((steady + 1)) ;;
     esac
-    [ "$steady" -ge 8 ] && break
+    [ "$steady" -ge 18 ] && break
     sleep 2.5
 done
-[ "$steady" -ge 8 ] || die "the dashboard never settled"
-# Launched, and launched again where the title is not seen within 30 s: a
-# launch the dashboard took has once started nothing
+[ "$steady" -ge 18 ] || die "the dashboard never settled"
+launched_at="$(date +%T)"
+"${XBDM[@]}" launch "$APPDIR\\DXEngine.xex" >/dev/null
 seen=0
-for attempt in 1 2 3; do
-    "${XBDM[@]}" launch "$APPDIR\\DXEngine.xex" >/dev/null
-    for _ in $(seq 1 15); do
-        case "$("${XBDM[@]}" running 2>/dev/null || true)" in *DXEngine*) seen=1; break ;; esac
-        sleep 2
-    done
-    [ "$seen" = 1 ] && break
-    say "the engine's title not seen running: launched again"
+for _ in $(seq 1 45); do
+    case "$("${XBDM[@]}" running 2>/dev/null || true)" in *DXEngine*) seen=1; break ;; esac
+    sleep 2
 done
+[ "$seen" = 1 ] || die "launched at $launched_at, the engine's title not running 90 s after; the console runs $("${XBDM[@]}" running 2>/dev/null || echo nothing xbdm answers for) -- not launched again"
 for _ in $(seq 1 $(( (secs + 180) / 2 ))); do
     now="$("${XBDM[@]}" running 2>/dev/null || true)"
     case "$now" in
@@ -145,7 +143,6 @@ for _ in $(seq 1 $(( (secs + 180) / 2 ))); do
     esac
     sleep 2
 done
-[ "$seen" = 1 ] || die "the engine's title never ran"
 case "$now" in *DXEngine*) die "the engine's title still runs after $((secs + 180)) s" ;; esac
 
 say "== its log and shots"
