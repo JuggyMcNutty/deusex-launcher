@@ -18,15 +18,18 @@ has them, in its `ofl` folder:
 The window is drawn with [SDL3](https://libsdl.org) and
 [SDL3_ttf](https://github.com/libsdl-org/SDL_ttf), both under the zlib licence, and its title
 music played with [libxmp-lite](https://github.com/libxmp/libxmp), under the MIT licence below.
-The port's build, the one shipped, has them built into the programs from the sources
-`cmake/deps.lock` pins (a build with the machine's own compiler takes the distro's where it
-has all three), and with them [FreeType](https://freetype.org), under
-the FreeType License: portions of this software are copyright © 2026 The FreeType Project
+On the Xbox 360 SDL3 is [SDL-xenon](https://github.com/xenosworks/SDL-xenon), SDL 3.4.10 for
+xsdk, under the zlib licence (`licenses/SDL-xenon-LICENSE.txt`), built into the titles with a
+video driver of this port's own, `ports/xbox360/sdl3/SDL_xenonvideo.c`, under the zlib licence
+as SDL is. SDL3_ttf and libxmp-lite are built into the launcher's title from the sources
+`cmake/deps.lock` pins, and with them [FreeType](https://freetype.org), under the FreeType
+License: portions of this software are copyright © 2026 The FreeType Project
 (www.freetype.org). All rights reserved.
 
-The finder reads Lutris' games database with [SQLite](https://sqlite.org), which its authors
-have dedicated to the public domain, built into the programs from the amalgamation
-`cmake/deps.lock` pins.
+The launcher is built with [SQLite](https://sqlite.org), which its authors have dedicated to
+the public domain, from the amalgamation `cmake/deps.lock` pins: the finder reads Lutris' games
+database with it on a PC; the console, which has none, builds it without an operating-system
+layer.
 
 libxmp-lite's notice:
 
@@ -51,18 +54,24 @@ libxmp-lite's notice:
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 > THE SOFTWARE.
 
+## The titles' runtimes
+
+The titles are built by [xsdk](https://github.com/xenosworks/xsdk)'s toolchain, GCC 15.3 for
+`powerpc-xsdk-elf`, and carry its runtimes: xsdk's own library, under the MIT licence
+(`licenses/xsdk-LICENSE.txt`), with the libxenon and Xenia code its notices name
+(`licenses/xsdk-THIRD_PARTY_NOTICES.md`); newlib, the C library, whose notices are in
+`licenses/newlib-COPYING.NEWLIB.txt`; and GCC's libgcc and libstdc++, under the GCC Runtime
+Library Exception, which asks nothing of the programs built with them.
+
 ## The engine
 
-`DXEngine` and `DXEngine.pk3` are [DXEngine](https://github.com/JuggyMcNutty/DXEngine)'s, under
-the zlib licence, with the third-party code it carries: the notices of each are in
-`DXEngine-LICENSE.md` beside them. `libopenal.so.1` is [OpenAL Soft](https://openal-soft.org)
-1.25.2, built from the copy DXEngine carries (its `Thirdparty/openal-soft`, at the commit the
-engine was built from: the release's source but for one line, marked there), under the GNU
-Library General Public License, version 2 or later, `licenses/OpenAL-Soft-COPYING.txt`: a
-library of its own, which another build of it may replace. The notices of what it carries are
-beside that text: `OpenAL-Soft-BSD-3Clause.txt`, `OpenAL-Soft-LICENSE-pffft.txt` and
-`OpenAL-Soft-GSL-LICENSE.txt`. Its window is drawn with SDL3 too, built into it from the
-source `cmake/deps.lock` pins.
+`DXEngine.xex` and `DXEngine.pk3` are [DXEngine](https://github.com/JuggyMcNutty/DXEngine)'s,
+under the zlib licence, with the third-party code it carries: the notices of each are in
+`DXEngine-LICENSE.md` beside them. Its Vulkan is
+[vulkan4xenon](https://github.com/xenosworks/vulkan4xenon)'s, built into it, under the MIT
+licence (`licenses/vulkan4xenon-LICENSE.txt`, its notices in
+`licenses/vulkan4xenon-THIRD_PARTY_NOTICES.md`), and its SDL3 SDL-xenon with the port's driver,
+as the launcher's. Its sound is SDL3's: it carries no OpenAL Soft.
 
 ## DXController
 

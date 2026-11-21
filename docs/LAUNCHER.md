@@ -457,9 +457,9 @@ network's, as the game's Join LAN screen adds it (the client's LAN speed),
 and `?password=` after that when it asks for one; the launcher's log and
 the last run keep where it went, not the password.
 
-A `deusex://host:port` link on the command line opens Multiplayer asking whether to join its server; with `--play`, with no
-window, or after another screen's Play that chose no other start, it is
-joined. A second start with one hands it on: the window asks, once nothing
+A `deusex://host:port` link on the command line opens Multiplayer asking
+whether to join its server; with `--play`, with no window, or after another
+screen's Play that chose no other start, it is joined. A second start with one hands it on: the window asks, once nothing
 is half done there -- a dialog, a text being edited or a key being taken,
 the game's folder or a profile being chosen. While the game plays, a link
 never travels unasked: the game comes to the front, and joins the link's
@@ -549,11 +549,14 @@ did not, for a player who started it from the desktop.
 `deusex-launcher`'s window (`src/screens/`) opens only when a screen is
 due -- a start that plays at once opens none -- and closes before the game
 starts, its renderer and SDL's gamepads with it, so the game has the pads
-to itself; a screen after the game, Recovery, opens it again. Its pages:
+to itself; a screen after the game, Recovery, opens it again. On the
+console the title ends as it hands the game over, and its next start, the
+hand-back's, opens Home or Recovery
+([the game and the launcher](#the-game-and-the-launcher)). Its pages:
 
 | Page | What it has |
 |---|---|
-| Home | Continue, Play, Multiplayer, Saves, Screenshots, Settings, Profiles, About, Quit; the profile's game, its build, a mod's profile's mod, the engine, its saves, its latest save and its snapshot, its last run; when the game, a mod's profile's mod or the engine is not there to play, The game's folder..., The mod's folder... or The engine... first, and why under it |
+| Home | Continue, Play, Multiplayer, Saves, Screenshots, Settings, Profiles, Mods, About, Quit; the profile's game, its build, a mod's profile's mod, the engine, its saves, its latest save and its snapshot, its last run; when a mod's profile's mod is not there to play, The mod's folder... first, and why under it. The host's build has no Mods there, and The game's folder... and The engine... where those are not there to play, the console having none to pick |
 | Welcome, The game, Your profile | [the first run](#the-first-run) |
 | Settings | [the settings](#settings), a tab a page |
 | Profiles | [the profiles](#profiles): use one, a new one, the mods, a copy, a name, delete one |
@@ -873,8 +876,9 @@ bytes, SHA-1 `7158c266040dc2e98f3f460eba7d3508d7279d77`). No `DeusEx.u` ships.
 
 **What is made on the player's machine**: the changed `DeusEx.u`, from the
 player's own stock one by the patch, in
-`$XDG_DATA_HOME/dxlauncher/dxcontroller/<source>-<result>/`, each the first
-12 digits of its SHA-1, so that another stock file or patch has a folder of
+`game:/DXLauncher/data/dxcontroller/<source>-<result>/` (the host's
+`$XDG_DATA_HOME/dxlauncher/dxcontroller/...`), each the first 12 digits of
+its SHA-1, so that another stock file or patch has a folder of
 its own. A start makes it where it is missing or not the patch's result, its
 SHA-1 read each start: an app moved or updated, a game folder changed or the
 file deleted mend themselves.
@@ -1078,6 +1082,10 @@ run as it was: its Play plays, as Recovery's does. With an engine whose
 Home's The engine... chooses another.
 
 ## dxl-cli
+
+The host's build's alone: the console's title is `deusex-launcher`, its
+words those of `DXLauncher.args` beside it
+([the game and the launcher](#the-game-and-the-launcher)).
 
 | Mode | What it does |
 |---|---|
