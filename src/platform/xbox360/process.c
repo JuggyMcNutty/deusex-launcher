@@ -8,10 +8,13 @@
  * The environment's changes go as --env= words, which the engine sets
  * itself (the console has no environment). No other program is run and
  * waited for: an engine's --version is the file its build writes beside its
- * title (dxl_run_capture_until).
+ * title, and dxl-cli's --probe --ini the console's own probe, which has
+ * nothing to crash on (dxl_run_capture_until).
  */
 #include "platform/process.h"
+#include "platform/gpu_probe.h"
 #include "core/paths.h"
+#include "core/renderers.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -119,6 +122,20 @@ static int version_file(const char *title, char *out, size_t size, int *status) 
     return 0;
 }
 
+/* dxl-cli --probe --ini, which the window and the run ask for the GPU: the
+ * console's probe (platform/xbox360/gpu_probe.c), the same facts every
+ * time, as that section, in this process. */
+static int probe_ini(char *out, size_t size, int *status) {
+    dxl_gpu_probe p;
+    if (dxl_gpu_probe_run(&p, 0) != 0) return -1;
+    char *text = dxl_gpu_probe_to_ini(&p);
+    if (!text) return -1;
+    if (size) snprintf(out, size, "%s", text);
+    free(text);
+    if (status) *status = 0;
+    return 0;
+}
+
 int dxl_run_capture_until(char *const argv[], int timeout_ms, const atomic_int *stop, char *out, size_t size,
                           char *errs, size_t errs_size, int *status, dxl_err *err) {
     (void)timeout_ms;
@@ -127,6 +144,9 @@ int dxl_run_capture_until(char *const argv[], int timeout_ms, const atomic_int *
     if (errs && errs_size) errs[0] = '\0';
     if (status) *status = -1;
     if (argv[1] && !strcmp(argv[1], "--version") && !argv[2] && version_file(argv[0], out, size, status) == 0)
+        return 0;
+    if (argv[1] && !strcmp(argv[1], "--probe") && argv[2] && !strcmp(argv[2], "--ini") && !argv[3] &&
+        probe_ini(out, size, status) == 0)
         return 0;
     dxl_err_set(err, "%s: the console runs one title at a time, none waited for", argv[0]);
     return -1;

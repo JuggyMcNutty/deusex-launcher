@@ -7,7 +7,7 @@
 #include "core/settings.h"
 
 const char *const dxl_settings_pages[] = {
-    "Display", "Graphics", "Audio", "Keyboard & mouse", "Controller", "Gameplay & HUD", "Multiplayer", "Launcher",
+    "Display", "Graphics", "Audio", "Controller", "Gameplay & HUD", "Multiplayer", "Launcher",
 };
 const size_t dxl_settings_pages_count = sizeof dxl_settings_pages / sizeof *dxl_settings_pages;
 
@@ -94,15 +94,6 @@ static const dxl_set_choice hud_themes[] = {
     THEME("Violet"), { NULL, NULL, NULL },
 };
 
-static const dxl_set_choice render_drivers[] = {
-    { "", "Chosen by SDL", "The renderer SDL starts first here: OpenGL, Vulkan, or the software one." },
-    { "opengl", "OpenGL", NULL },
-    { "vulkan", "Vulkan", NULL },
-    { "opengles2", "OpenGL ES", NULL },
-    { "software", "Software", "Drawn on the CPU: slow, but it needs no graphics driver." },
-    { NULL, NULL, NULL },
-};
-
 const dxl_setting dxl_settings_table[] = {
     /* ---- Display ---------------------------------------------------------- */
     { .id = "display.brightness", .page = "Display", .label = "Brightness",
@@ -133,10 +124,6 @@ const dxl_setting dxl_settings_table[] = {
     { .id = "display.gamma_blue", .page = "Display", .label = "Blue gamma", .help = "Added to Gamma for blue alone.",
       .kind = DXL_SET_NUMBER, .min = -0.5, .max = 0.5, .step = 0.05, .format = "%+.2f", .shown_scale = 1,
       .def = "0", .at = { JSON(DXL_ES_GAMMA_BLUE) }, .flags = DXL_SET_ADVANCED },
-    { .id = "display.vsync", .page = "Display", .label = "Vertical sync",
-      .help = "Each frame shown as the display refreshes: no tearing, but below the display's rate the game "
-              "then holds frames to a half or a third of it.",
-      .kind = DXL_SET_BOOL, .def = "1", .at = { JSON(DXL_ES_VSYNC) } },
     { .id = "display.render_scale", .page = "Display", .label = "Render scale",
       .help = "The scene drawn at this share of the window's size and scaled up to it: fewer pixels, faster and "
               "softer. On every renderer.",
@@ -189,19 +176,9 @@ const dxl_setting dxl_settings_table[] = {
     { .id = "graphics.flashes", .page = "Graphics", .label = "Screen flashes",
       .help = "The screen's flash when you are hit or blinded; always on in a net game.", .kind = DXL_SET_BOOL,
       .def = "1", .at = { CLIENT("ScreenFlashes", DXL_CODEC_BOOL) } },
-    { .id = "graphics.hdr", .page = "Graphics", .label = "HDR",
-      .help = "The picture through DXEngine's HDR shader, to the display's own range; on Vulkan on a display "
-              "that takes it.",
-      .kind = DXL_SET_BOOL, .def = "0", .at = { JSON(DXL_ES_HDR) }, .flags = DXL_SET_ADVANCED },
-    { .id = "graphics.hdr_scale", .page = "Graphics", .label = "HDR brightness", .help = "HDR's brightness.",
-      .kind = DXL_SET_NUMBER, .min = 0.0625, .max = 1, .step = 0.0625, .format = "%.0f%%", .shown_scale = 100,
-      .def = "0.501961", .at = { JSON_SCALED(DXL_ES_HDR_SCALE, 255) }, .flags = DXL_SET_ADVANCED },
     { .id = "graphics.gamma_shots", .page = "Graphics", .label = "Screenshots with the brightness",
       .help = "A screenshot as the screen shows it, brightness and all, not the scene as drawn.",
       .kind = DXL_SET_BOOL, .def = "0", .at = { JSON(DXL_ES_GAMMA_SCREENSHOTS) }, .flags = DXL_SET_ADVANCED },
-    { .id = DXL_GPU_ROW, .page = "Graphics", .label = "GPU",
-      .help = "The GPU the Vulkan renderer draws on. Automatic: a discrete one before an integrated one.",
-      .kind = DXL_SET_CHOICE, .def = "", .at = { JSON(DXL_ES_DEVICE) }, .flags = DXL_SET_GPU | DXL_SET_ADVANCED },
 
     /* ---- Audio -------------------------------------------------------------- */
     { .id = "audio.music_volume", .page = "Audio", .label = "Music", .help = "The music's volume.",
@@ -245,21 +222,6 @@ const dxl_setting dxl_settings_table[] = {
       .kind = DXL_SET_CHOICE, .choices = rates, .def = "44100", .at = { AUDIO("OutputRate", DXL_CODEC_HZ) },
       .flags = DXL_SET_ADVANCED },
 
-    /* ---- Keyboard & mouse (the keys' rows follow, the page's own) ------------ */
-    { .id = "mouse.sensitivity", .page = "Keyboard & mouse", .label = "Mouse sensitivity",
-      .help = "How far a move of the mouse turns you. The game's own is 3.", .kind = DXL_SET_NUMBER, .min = 0.5,
-      .max = 12, .step = 0.5, .format = "%.1f", .shown_scale = 1, .def = "5",
-      .at = { PAWN("MouseSensitivity", DXL_CODEC_FLOAT) } },
-    { .id = "mouse.invert", .page = "Keyboard & mouse", .label = "Invert the mouse",
-      .help = "The mouse forward looks down.", .kind = DXL_SET_BOOL, .def = "1",
-      .at = { PAWN("bInvertMouse", DXL_CODEC_BOOL) } },
-    { .id = "mouse.look", .page = "Keyboard & mouse", .label = "Mouse look",
-      .help = "The mouse looks up and down as well as round.", .kind = DXL_SET_BOOL, .def = "1",
-      .at = { PAWN("bAlwaysMouseLook", DXL_CODEC_BOOL) } },
-    { .id = "mouse.smoothing", .page = "Keyboard & mouse", .label = "Mouse smoothing",
-      .help = "The mouse's moves smoothed over frames.", .kind = DXL_SET_BOOL, .def = "0",
-      .at = { PAWN("bMaxMouseSmoothing", DXL_CODEC_BOOL) } },
-
     /* ---- Controller (its buttons' rows the page's own) ----------------------- */
     { .id = DXL_DXC_ROW, .page = "Controller", .label = "DXController",
       .help = "DXController, a mod by dsgls (GPLv3+): the pad in every menu, conversation and device, a weapon "
@@ -282,10 +244,6 @@ const dxl_setting dxl_settings_table[] = {
       .help = "How fast a stick moves the pointer in the game's menus and screens.", .kind = DXL_SET_NUMBER,
       .min = 0.25, .max = 3, .step = 0.25, .format = "%.2fx", .shown_scale = 1, .def = "1",
       .at = { JSON(DXL_ES_PAD_CURSOR_SPEED) } },
-    { .id = "pad.enabled", .page = "Controller", .label = "Controller in the game",
-      .help = "Off, the engine reads no pad, and SDL gives its buttons as keys instead: the d-pad the arrows, "
-              "the south button Enter. The sticks then do nothing.",
-      .kind = DXL_SET_BOOL, .def = "1", .at = { JSON(DXL_ES_PAD_ENABLED) }, .flags = DXL_SET_ADVANCED },
 
     /* ---- Gameplay & HUD ------------------------------------------------------ */
     { .id = "game.subtitles", .page = "Gameplay & HUD", .label = "Subtitles",
@@ -389,14 +347,6 @@ const dxl_setting dxl_settings_table[] = {
       .help = "The next run alone on the software renderer, full screen (-nohard): the original's safe mode "
               "runs it in a window, which this device does not show.", .kind = DXL_SET_BOOL,
       .def = "0", .at = { NEXT("-nohard") }, .flags = DXL_SET_ADVANCED },
-    { .id = "next.nojoy", .page = "Launcher", .label = "Next run: no pad",
-      .help = "The next run alone with the pad ignored (-nojoy).", .kind = DXL_SET_BOOL, .def = "0",
-      .at = { NEXT("-nojoy") }, .flags = DXL_SET_ADVANCED },
-    { .id = "launcher.render_driver", .page = "Launcher", .label = "The launcher's renderer",
-      .help = "What draws the launcher's own window, from the next time it opens. The game's renderer is "
-              "on Graphics.",
-      .kind = DXL_SET_CHOICE, .choices = render_drivers, .def = "",
-      .at = { LAUNCHER("RenderDriver", DXL_CODEC_TEXT) }, .flags = DXL_SET_ADVANCED },
     { .id = "profile.engine_args", .page = "Launcher", .label = "The game's extra words",
       .help = "Words for the engine's command line besides the launcher's, as a shell would split them: "
               "for testing.",
@@ -414,7 +364,7 @@ const size_t dxl_settings_table_count = sizeof dxl_settings_table / sizeof *dxl_
 static const dxl_preset_value as_in_2000[] = {
     { "graphics.antialias", "Off" }, { "graphics.light", "Normal" }, { "display.gamma", "D3D9" },
     { "graphics.bloom", "0" }, { "graphics.detail_textures", "1" }, { "graphics.volumetric", "1" },
-    { "graphics.dynamic_lights", "1" }, { "graphics.hdr", "0" }, { "display.render_scale", "1" },
+    { "graphics.dynamic_lights", "1" }, { "display.render_scale", "1" },
     { NULL, NULL },
 };
 static const dxl_preset_value enhanced[] = {
@@ -425,7 +375,7 @@ static const dxl_preset_value enhanced[] = {
 };
 static const dxl_preset_value performance[] = {
     { "graphics.antialias", "Off" }, { "graphics.bloom", "0" }, { "graphics.detail_textures", "0" },
-    { "graphics.volumetric", "0" }, { "display.render_scale", "0.75" }, { "display.vsync", "0" },
+    { "graphics.volumetric", "0" }, { "display.render_scale", "0.75" },
     { NULL, NULL },
 };
 

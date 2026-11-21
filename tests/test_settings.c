@@ -172,8 +172,6 @@ static void test_class_bools(void) {
     CHECK_STR(get(&st, "game.subtitles"), "0");
     CHECK_STR(get(&st, "game.always_run"), "1");
     CHECK_STR(get(&st, "game.toggle_crouch"), "1");
-    CHECK_STR(get(&st, "mouse.invert"), "1");
-    CHECK_STR(get(&st, "mouse.look"), "0");
     dxl_ini_free(st.user);
     CHECK_INT(dxl_class_bool("yes"), -1);
     CHECK_INT(dxl_class_bool("No"), -1);
@@ -403,41 +401,12 @@ static void test_renderer_note(void) {
     CHECK(strstr(dxl_setting_renderer_note(&st, row(DXL_ANTIALIAS_ROW)), "multisampling") != NULL);
     CHECK(strstr(dxl_setting_renderer_note(&st, row("graphics.bloom")), "bloom") != NULL);
     CHECK(dxl_setting_renderer_note(&st, row("graphics.lod_bias")) == NULL);
-    CHECK(dxl_setting_renderer_note(&st, row("display.vsync")) == NULL);
     close_all(&st);
 
     /* No Type in Settings.json: the system ini's software device. */
     open_all(&st);
     dxl_ini_set(st.system, "Engine.Engine", "GameRenderDevice", "SoftDrv.SoftwareRenderDevice");
     CHECK(dxl_setting_renderer_note(&st, row("graphics.bloom")) != NULL);
-    close_all(&st);
-}
-
-/* The GPU row: Settings.json's RenderDevice.Device, a GPU's name as the
- * page offers it, read back; Automatic, none, takes the key out; a reset
- * too. Its help says the Vulkan renderer's alone where another is chosen
- * (bugs.md REN.79). */
-static void test_gpu_row(void) {
-    dxl_stores st;
-    open_all(&st);
-    CHECK_STR(get(&st, DXL_GPU_ROW), "");
-    CHECK_INT(set(&st, DXL_GPU_ROW, "NVIDIA GeForce RTX 4060 Laptop GPU"), 0);
-    CHECK_STR(dxl_es_text(st.engine, DXL_ES_DEVICE), "NVIDIA GeForce RTX 4060 Laptop GPU");
-    CHECK_STR(get(&st, DXL_GPU_ROW), "NVIDIA GeForce RTX 4060 Laptop GPU");
-    CHECK_INT(set(&st, DXL_GPU_ROW, ""), 0);
-    CHECK_STR(get(&st, DXL_GPU_ROW), "");
-    CHECK_STR(dxl_es_text(st.engine, DXL_ES_DEVICE), "");
-    CHECK_INT(set(&st, DXL_GPU_ROW, "Radeon"), 0);
-    dxl_settings_reset(&st, NULL, "Graphics");
-    CHECK_STR(get(&st, DXL_GPU_ROW), "");
-
-    CHECK_INT(set(&st, "graphics.renderer", "Vulkan"), 0);
-    CHECK(dxl_setting_renderer_note(&st, row(DXL_GPU_ROW)) == NULL);
-    CHECK_INT(set(&st, "graphics.renderer", "OpenGL"), 0);
-    const char *note = dxl_setting_renderer_note(&st, row(DXL_GPU_ROW));
-    CHECK(note && strstr(note, "Vulkan"));
-    CHECK_INT(set(&st, "graphics.renderer", "Vulkan+CPU"), 0);
-    CHECK(dxl_setting_renderer_note(&st, row(DXL_GPU_ROW)) != NULL);
     close_all(&st);
 }
 
@@ -458,17 +427,18 @@ static void test_reset(void) {
     dxl_engine_sections_seed(st.system);
     set(&st, "display.brightness", "0.9");
     set(&st, "audio.rate", "11025");
-    set(&st, "mouse.sensitivity", "8");
+    set(&st, "hud.log_timeout", "8");
     set(&st, "graphics.antialias", "Off");
     dxl_settings_reset(&st, &fresh, "Display");
     CHECK_STR(get(&st, "display.brightness"), "0.6");    /* Default.ini's */
     CHECK_STR(get(&st, "audio.rate"), "11025");          /* another page's: as it was */
     dxl_settings_reset(&st, &fresh, NULL);
     CHECK_STR(get(&st, "audio.rate"), "22050");
-    CHECK_STR(get(&st, "mouse.sensitivity"), "3");        /* DefUser.ini's */
-    CHECK_STR(get(&st, "graphics.antialias"), "MSAA4x");  /* the defaults file's */
-    dxl_settings_reset(&st, NULL, "Keyboard & mouse");
-    CHECK_STR(get(&st, "mouse.sensitivity"), "5");        /* the engine's, with nothing kept */
+    CHECK_STR(get(&st, "hud.log_timeout"), "3");          /* the class's: DefUser.ini has none */
+    CHECK_STR(get(&st, "graphics.antialias"), "Off");     /* the defaults file's, the console's */
+    set(&st, "hud.log_timeout", "8");
+    dxl_settings_reset(&st, NULL, "Gameplay & HUD");
+    CHECK_STR(get(&st, "hud.log_timeout"), "3");          /* the class's, with nothing kept */
     close_all(&st);
     dxl_ini_free(fresh.system);
     dxl_ini_free(fresh.user);
@@ -516,7 +486,6 @@ TEST_MAIN_BEGIN
     RUN(test_engine_json);
     RUN(test_renderer_unnamed);
     RUN(test_renderer_note);
-    RUN(test_gpu_row);
     RUN(test_presets);
     RUN(test_no_msaa);
     RUN(test_reset);

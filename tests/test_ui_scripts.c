@@ -188,16 +188,9 @@ static void test_settings_roundtrip(void) {
     open_files(&a);
     CHECK(a.sys && a.usr);
     if (!a.sys || !a.usr) return;
-    char was_aa[32], was_theme[64], was_c[128], crouch[32] = "";
-    snprintf(was_c, sizeof was_c, "%s", value(a.usr, "Engine.Input", "C"));
-    const char *keys[2];
-    if (dxl_keys_bound(a.usr, "Duck", keys, 2) > 0) snprintf(crouch, sizeof crouch, "%s", keys[0]);
+    char was_aa[32], was_theme[64];
     snprintf(was_aa, sizeof was_aa, "%s", dxl_es_choice(a.es, DXL_ES_ANTIALIAS));
     snprintf(was_theme, sizeof was_theme, "%s", value(a.usr, "DeusEx.DeusExPlayer", "MenuThemeName"));
-    /* A value outside its slider's range, as the game's console or a hand
-     * sets one: shown on Keyboard & mouse, and kept as it is. */
-    dxl_ini_set(a.usr, "Engine.PlayerPawn", "MouseSensitivity", "15");
-    CHECK_INT(dxl_ini_save(a.usr, a.p.user_ini, NULL), 0);
     /* The original's software renderer in the ini, and no Settings.json:
      * the engine's choice, which the page shows, and no Type written. */
     CHECK(!dxl_path_exists(dxl_es_path(a.es)));
@@ -235,18 +228,6 @@ static void test_settings_roundtrip(void) {
     char want[16];
     snprintf(want, sizeof want, "%ld", lround(music * 255));
     CHECK_STR(value(b.sys, "Engine.DXEngineAudioDevice", "MusicVolume"), want);
-    /* Keyboard: the mouse's sensitivity as it was, untouched; J for Jump,
-     * in its second slot, the key there before let go; C for Jump as well,
-     * in its first, Space let go; Crouch's first key gone. */
-    CHECK_STR(value(b.usr, "Engine.PlayerPawn", "MouseSensitivity"), "15");
-    CHECK_STR(value(b.usr, "Engine.Input", "J"), "Jump");
-    CHECK_STR(value(b.usr, "Engine.Input", "Insert"), "");
-    CHECK_STR(value(b.usr, "Engine.Input", "Space"), "");
-    char both[160];
-    snprintf(both, sizeof both, "%s|Jump", was_c);
-    CHECK_STR(value(b.usr, "Engine.Input", "C"), both);
-    CHECK(crouch[0] != 0);
-    if (crouch[0]) CHECK_STR(value(b.usr, "Engine.Input", crouch), "");
     /* Gameplay & HUD. */
     CHECK_INT(dxl_ini_get_bool(b.usr, "DeusEx.DeusExPlayer", "bSubtitles", -1),
               !dxl_ini_get_bool(a.usr, "DeusEx.DeusExPlayer", "bSubtitles", -1));
@@ -969,16 +950,16 @@ static void test_make_waits(void) {
     sh("mv '%s/dxl-cli.real' '%s/dxl-cli'", app, app);
 }
 
-/* Your profile's quick setup: as chosen; and as it comes, the engine's own
- * graphics -- a preset of none of ours -- and Modern over the game's three
- * buttons. */
+/* Your profile's quick setup: as chosen; and as it comes, the console's
+ * defaults, anti-aliasing Off among them -- As in 2000's look -- and Modern
+ * over the game's three buttons. */
 static void test_first_run(void) {
     char looks[32], layout[32];
     first_run("first_run.script", looks, layout);
     CHECK_STR(looks, "enhanced");
     CHECK_STR(layout, "southpaw");
     first_run("first_run_defaults.script", looks, layout);
-    CHECK_STR(looks, "");
+    CHECK_STR(looks, "as-in-2000");
     CHECK_STR(layout, "modern");
 }
 

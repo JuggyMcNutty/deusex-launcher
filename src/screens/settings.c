@@ -22,9 +22,7 @@
 #include <string.h>
 
 #define ROW_H 46
-#define KEYS_PAGE "Keyboard & mouse"
 #define PAD_PAGE "Controller"
-#define SLOT_W 170
 
 /* The page's rows, in the order shown: its own, then its advanced ones. */
 int dxl_settings_rows(const char *page, const dxl_setting **out, int max) {
@@ -127,7 +125,7 @@ void dxl_settings_defaults(dxl_shell *s, const char *page) {
     }
     dxl_settings_reset(&s->stores, &fresh, page);
     /* The keys as DefUser.ini has them; the controller's, its Joy lines. */
-    if ((!page || !strcmp(page, KEYS_PAGE)) && fresh.user && s->stores.user) dxl_keys_reset(s->stores.user, fresh.user);
+    if (!page && fresh.user && s->stores.user) dxl_keys_reset(s->stores.user, fresh.user);
     if ((!page || !strcmp(page, PAD_PAGE)) && fresh.user && s->stores.user)
         for (size_t k = 0; k < DXL_JOY_KEY_COUNT; k++) {
             const char *v = dxl_ini_get(fresh.user, DXL_INPUT_SECTION, dxl_joy_keys[k]);
@@ -383,117 +381,6 @@ void dxl_settings_row(dxl_shell *s, const dxl_setting *st, uint32_t id, dxl_rect
     }
 }
 
-/* ---- the keys ------------------------------------------------------------ */
-
-/* The actions a key is bound to, the game's key menu's (core/bindings.h),
- * but its "Nothing". */
-static int action_count(void) { return (int)dxl_pad_action_count() - 1; }
-static const dxl_pad_action *action(int a) { return dxl_pad_action_at((size_t)a + 1); }
-
-static const char *action_label(const char *command) {
-    int i = dxl_pad_action_find(command);
-    return i > 0 ? dxl_pad_action_at((size_t)i)->label : command;
-}
-
-/* The action taken off the slot's key: the key's other commands kept. */
-static void unbind(dxl_ini *user, const char *key, const char *command) {
-    char name[32];
-    snprintf(name, sizeof name, "%s", key);   /* key may be the ini's own */
-    dxl_key_unbind(user, name, command);
-}
-
-/* key for action a in slot, both: as well as what it runs; the slot's old
- * key let go of. A key that runs the action already keeps its binding. */
-static void bind(dxl_shell *s, int a, int slot, const char *key, int both) {
-    dxl_ini *user = s->stores.user;
-    const dxl_pad_action *act = action(a);
-    const char *keys[2];
-    char old[32] = "", now[512];
-    int n = dxl_keys_bound(user, act->command, keys, 2);
-    if (slot < n) snprintf(old, sizeof old, "%s", keys[slot]);
-    snprintf(now, sizeof now, "%s", dxl_key_binding(user, key));
-    if (dxl_key_binds(now, act->command)) {
-        /* as it is */
-    } else if (both && now[0]) {
-        char combined[600];
-        snprintf(combined, sizeof combined, "%s|%s", now, act->command);
-        dxl_key_bind(user, key, combined);
-    } else {
-        dxl_key_bind(user, key, act->command);
-    }
-    if (old[0] && dxl_stricmp(old, key) != 0) unbind(user, old, act->command);
-    dxl_log("keys: %s for %s%s", key, act->command, both ? ", and as it was" : "");
-}
-
-static void captured(dxl_shell *s, int a, int slot) {
-    dxl_ui *ui = &s->ui;
-    const char *key = NULL;
-    switch (ui->in.captured) {
-    case DXL_CAPTURED_KEY:
-        key = dxl_ui_key_name(ui->in.captured_code, ui->in.captured_mod, dxl_os_key_vk(ui->in.captured_raw));
-        break;
-    case DXL_CAPTURED_MOUSE: key = dxl_key_from_mouse(ui->in.captured_code); break;
-    case DXL_CAPTURED_WHEEL: key = dxl_key_from_wheel(ui->in.captured_code); break;
-    default: break;
-    }
-    if (ui->in.captured == DXL_CAPTURED_PAD || ui->in.captured == DXL_CAPTURED_TRIGGER) {
-        dxl_shell_toast(s, "A pad's buttons are bound on the Controller page.");
-        return;
-    }
-    if (!key) {
-        dxl_shell_toast(s, "The game does not see that key: the engine's window passes it on as none.");
-        return;
-    }
-    const dxl_pad_action *act = action(a);
-    const char *other = dxl_key_binding(s->stores.user, key);
-    if (*other && !dxl_key_binds(other, act->command)) {
-        char text[600];
-        snprintf(text, sizeof text, "%s is bound to %s. Bind it to %s instead, or to both?", dxl_key_label(key),
-                 action_label(other), act->label);
-        s->bind_action = a;
-        s->bind_slot = slot;
-        snprintf(s->bind_key, sizeof s->bind_key, "%s", key);
-        dxl_shell_confirm3(s, dxl_ui_id(ui, "keys conflict"), dxl_key_label(key), text, "Instead", "Both", "Cancel");
-        return;
-    }
-    bind(s, a, slot, key, 0);
-}
-
-/* An action's row: its label, and its two keys' slots. */
-static void key_row(dxl_shell *s, const dxl_list *l, int i, int a, dxl_rect r, const char **why) {
-    dxl_ui *ui = &s->ui;
-    const dxl_theme *t = &ui->theme;
-    const dxl_pad_action *act = action(a);
-    const char *bound[2] = { NULL, NULL };
-    int n = dxl_keys_bound(s->stores.user, act->command, bound, 2);
-    /* Copied: a slot's change rewrites the ini's lines under the names. */
-    char names[2][32];
-    const char *keys[2] = { NULL, NULL };
-    for (int c = 0; c < n && c < 2; c++) {
-        snprintf(names[c], sizeof names[c], "%s", bound[c]);
-        keys[c] = names[c];
-    }
-    int lit = 0;
-    for (int c = 0; c < 2; c++)
-        if (ui->focus == dxl_list_cell_id(l, i, c)) lit = 1;
-    if (lit) dxl_fill(ui, r, t->row_focus);
-    dxl_rect label = { r.x + 16, r.y, r.w - 2 * SLOT_W - 48, r.h };
-    dxl_label(ui, label, DXL_FONT_BODY, act->label, lit ? t->text_focus : t->text, DXL_W_LEFT | DXL_W_MAY_CUT);
-    for (int c = 0; c < 2; c++) {
-        dxl_rect slot = { r.x + r.w - 16 - (2 - c) * SLOT_W - (1 - c) * 10, r.y + 5, SLOT_W, r.h - 10 };
-        uint32_t id = dxl_list_cell_id(l, i, c);
-        int seen = !keys[c] || dxl_key_seen(keys[c]);
-        int got = dxl_key_slot(ui, id, slot, keys[c] ? dxl_key_label(keys[c]) : NULL, seen ? 0 : DXL_W_WARN);
-        char name[96];
-        snprintf(name, sizeof name, "%s, key %d", act->label, c + 1);
-        dxl_ui_name(ui, id, name);
-        if (got == DXL_SLOT_CAPTURED) captured(s, a, c);
-        else if (got == DXL_SLOT_CLEARED && keys[c]) unbind(s->stores.user, keys[c], act->command);
-        if (ui->focus == id && keys[c] && !seen)
-            *why = "The engine's window does not pass this key on, so the game never sees it: bind another.";
-    }
-}
-
 /* The help line: the row's, and its choice's. */
 static void help(dxl_shell *s, const dxl_setting *st, dxl_rect r) {
     if (!st) return;
@@ -545,10 +432,8 @@ void dxl_page_settings(dxl_shell *s, dxl_rect r) {
     dxl_cut_bottom(&area, 8);
 
     const dxl_setting *rows[64];
-    int n = dxl_settings_rows(names[s->settings_tab], rows, 64), settings_n = n;
-    int keys_page = !strcmp(names[s->settings_tab], KEYS_PAGE) && s->stores.user;
+    int n = dxl_settings_rows(names[s->settings_tab], rows, 64);
     int pad_page = !strcmp(names[s->settings_tab], PAD_PAGE);
-    if (keys_page) n += action_count();
     const dxl_setting *focused = NULL;
     const char *why = NULL;
     dxl_list l;
@@ -565,15 +450,8 @@ void dxl_page_settings(dxl_shell *s, dxl_rect r) {
         dxl_rect rr;
         if (!dxl_list_rect(&l, i, &rr)) continue;
         uint32_t id = dxl_list_row_id(&l, i);
-        if (i < settings_n) {
-            dxl_settings_row(s, rows[i], id, rr);
-            if (ui->focus == id) focused = rows[i];
-        } else {
-            key_row(s, &l, i, i - settings_n, rr, &why);
-            if (ui->focus == id || ui->focus == dxl_list_cell_id(&l, i, 1))
-                why = why ? why : "Enter or a click takes the next key, mouse button or wheel notch; Delete takes "
-                                  "the key away.";
-        }
+        dxl_settings_row(s, rows[i], id, rr);
+        if (ui->focus == id) focused = rows[i];
     }
     if (!pad_page) dxl_list_end(ui, &l);
     char now[1200] = "";
@@ -586,16 +464,8 @@ void dxl_page_settings(dxl_shell *s, dxl_rect r) {
                  "edges of what it draws.", s->probe.vulkan_device);
         why = now;
     }
-    if (!why && focused && !strcmp(focused->id, DXL_GPU_ROW) && s->engine_ok &&
-        !dxl_shell_engine_has(s, DXL_ENGINE_DEVICE)) {
-        snprintf(now, sizeof now, "Automatic alone: this engine, %s, takes no GPU by name (its --version has no %s).",
-                 s->engine_version, DXL_ENGINE_DEVICE);
-        why = now;
-    }
     if (why) dxl_paragraph_typed(ui, help_r, DXL_FONT_SMALL, why, t->help, ui->focus_since);
     else help(s, focused, help_r);
-    int conflict = dxl_shell_answer(s, dxl_ui_id(ui, "keys conflict"));
-    if (conflict > 0) bind(s, s->bind_action, s->bind_slot, s->bind_key, conflict == 2);
 
     /* As -changevideo opened it, as the original's renderer page: on to the
      * game; not with an engine --version refuses, which it says beside

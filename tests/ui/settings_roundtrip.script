@@ -16,7 +16,7 @@ find Graphics
 key Return
 wait 0.3
 find Anti-aliasing
-key Left
+key Right
 
 # Audio: a volume, a byte in DeusEx.ini.
 find Audio
@@ -24,29 +24,6 @@ key Return
 wait 0.3
 find Music
 key Left *2
-
-# Keyboard & mouse: J captured for Jump's second key; C, Turn right's, for
-# its first as well as Turn right's; Crouch's first key taken away.
-find Keyboard & mouse
-key Return
-wait 0.3
-find Jump, key 2
-key Return
-wait 0.3
-key J
-wait 0.3
-find Jump, key 1
-key Return
-wait 0.3
-key C
-wait 0.3
-expect confirm
-find Both
-key Return
-wait 0.3
-find Crouch, key 1
-key Delete
-wait 0.3
 
 # Gameplay & HUD: a toggle and a theme in User.ini.
 find Gameplay & HUD

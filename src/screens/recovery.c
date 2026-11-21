@@ -143,7 +143,7 @@ static void next_run_set(dxl_shell *s, const char *id, int on) {
 /* Those words as toggles, two to a row, under their heading. */
 static void next_run(dxl_shell *s, dxl_rect r) {
     static const struct { const char *id, *label; } rows[] = {
-        { "next.nosound", "No sound" }, { "next.software", "Software renderer" }, { "next.nojoy", "No pad" },
+        { "next.nosound", "No sound" }, { "next.software", "Software renderer" },
     };
     dxl_ui *ui = &s->ui;
     dxl_label(ui, dxl_cut_top(&r, 24), DXL_FONT_LABEL, "The next run alone", ui->theme.help, DXL_W_LEFT);

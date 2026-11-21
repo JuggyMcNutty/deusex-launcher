@@ -30,7 +30,7 @@ scratch home, a relative one taken from the working folder:
 
 | Folder | What is in it |
 |---|---|
-| `$XDG_CONFIG_HOME/dxlauncher/` (`~/.config`) | `launcher.ini`: the active profile (`[Launcher] Profile`), the engine chosen (`Engine`) and the launcher's own settings (`ReducedMotion`, `ReturnAfterPlaying`, `RenderDriver`, `MusicVolume`, `SoundVolume`: [Settings](#settings)), each install met (`[Install.<id>]` `Path`, `Version`, `SHA1`) |
+| `$XDG_CONFIG_HOME/dxlauncher/` (`~/.config`) | `launcher.ini`: the active profile (`[Launcher] Profile`), the engine chosen (`Engine`) and the launcher's own settings (`ReducedMotion`, `ReturnAfterPlaying`, `MusicVolume`, `SoundVolume`: [Settings](#settings)), each install met (`[Install.<id>]` `Path`, `Version`, `SHA1`) |
 | `$XDG_CONFIG_HOME/dxlauncher/profiles/<id>/` | `profile.ini` (`[Profile]` `Name`, `Install`, `Mod`: [Mods](#mods), `EngineArgs`, `Favourites`: [Multiplayer](#multiplayer); `DXController`, `DXControllerProblem`, `[DXController.Undo]`, `[DXController.Input]`: [DXController](#dxcontroller)); `DeusEx.ini` and `User.ini`, the engine's `--ini` and `--userini`; the `engine` folder, its `--userdir`: `Settings.json` (its renderer, how it draws, the controller's settings), a class's own config files, the engine's log |
 | `$XDG_DATA_HOME/dxlauncher/` (`~/.local/share`) | `gamecontrollerdb.txt`: the controllers the launcher has mapped, in SDL's words ([the controller](#the-controller)); `mods`, the launcher's mods folder ([Mods](#mods)); `dxcontroller`, the changed `DeusEx.u` DXController plays with ([DXController](#dxcontroller)) |
 | `$XDG_DATA_HOME/dxlauncher/profiles/<id>/` | `Save`, the inis' `SavePath`; `Screenshots`, the engine's shots (the `engine` folder's `Screenshots` is a link to it; on a filesystem with no links, exFAT or FAT, that folder is the shots folder itself) |
@@ -639,9 +639,15 @@ there is seen too.
 
 ## Settings
 
-Settings' tabs are its pages: Display, Graphics, Audio, Keyboard & mouse,
-Controller ([the controller](#the-controller)), Gameplay & HUD,
-Multiplayer, Launcher; a page's advanced rows come after its others. Each
+Settings' tabs are its pages: Display, Graphics, Audio, Controller
+([the controller](#the-controller)), Gameplay & HUD, Multiplayer, Launcher;
+a page's advanced rows come after its others. There is no Keyboard & mouse
+page, the console having neither, and no row it cannot take or that would
+hurt it there: no vertical sync (vulkan4xenon presents FIFO alone, every
+frame synced), no HDR or its brightness (its swap chain is 8-bit sRGB), no
+GPU (it has one, Xenos), no switch for the game's pad or a next run without
+it (the pad is the console's only way in), and no launcher's renderer (its
+SDL has the software one alone). Each
 row is the registry's (`src/core/settings_table.c`): what
 it is, its help, and the places it is kept, each with the codec its reader
 takes (`src/core/settings.c`):
@@ -649,9 +655,9 @@ takes (`src/core/settings.c`):
 | Kept in | What |
 |---|---|
 | `DeusEx.ini` | the engine's sections, `[Engine.DXEngineClient]`, `DXEngineAudioDevice`, `DXEngineRenderDevice`: brightness, decals, moving lights, flashes, detail textures, fog, the volumes and the mixer, and full screen, which every run sets; `[DeusEx.MenuScreenJoinGame] MasterServerAddress` and `MasterServerTCPPort`, the Master server row's address and its port after a colon |
-| `User.ini` | `[Engine.PlayerPawn]`: the field of view, the mouse; `[DeusEx.DeusExPlayer]`: the gameplay and HUD rows and the colour themes; `[DefaultPlayer] Name`; `[Engine.Input]`: the keys, the controller's buttons |
-| the engine folder's `Settings.json` | the renderer, anti-aliasing, lighting, the brightness curve, contrast, colour and gamma, vertical sync, the render scale, bloom, HDR, the textures' LOD bias, screenshots with the brightness; the controller's dead zone, speeds, inverted looking and whether the game reads it |
-| `launcher.ini`, `profile.ini` | the launcher's own: the engine, reduced motion, Home after playing, its renderer, its volumes; the profile's game, the engine's extra words |
+| `User.ini` | `[Engine.PlayerPawn]`: the field of view; `[DeusEx.DeusExPlayer]`: the gameplay and HUD rows and the colour themes; `[DefaultPlayer] Name`; `[Engine.Input]`: the controller's buttons |
+| the engine folder's `Settings.json` | the renderer, anti-aliasing, lighting, the brightness curve, contrast, colour and gamma, the render scale, bloom, the textures' LOD bias, screenshots with the brightness; the controller's dead zone, speeds and inverted looking |
+| `launcher.ini`, `profile.ini` | the launcher's own: the engine, reduced motion, Home after playing, its volumes; the profile's game, the engine's extra words |
 
 **As the engine reads them.** The engine reads its own sections once
 `[Engine.DXEngineAudioDevice]` has a key, else the retail ones
@@ -683,83 +689,37 @@ engine's own, the class's for `User.ini`'s keys, the defaults file's for
 defaults file, Software for the renderer where the probe finds no GPU
 driver, Graphics' and all the pages' waiting for its answer; a mod's profile
 the mod's own ini and controls where it has them, as its import takes them;
-on Keyboard & mouse the keys too, on Controller its buttons. Recovery's
+every page's the keys too, as `DefUser.ini` binds them, and Controller's its
+buttons. Recovery's
 Defaults... does it for a page or for all.
 
 **Graphics** has the presets: As in 2000 (the game as its Direct3D renderer
 drew it: detail textures, and no multisampling or bloom), Enhanced (4x
 multisampling, bloom, detail textures) and Performance (less to draw, three
-quarters of the window's size); Custom whenever the rows match none of them,
-a first run's engine defaults among them. Detail textures, a preset's or
+quarters of the window's size); Custom whenever the rows match none of them.
+A first run's defaults, the console's, are As in 2000's. Detail textures, a preset's or
 the row's, are drawn only while the game's own World Texture Detail is
 High, as the original's Render.dll hands them over, which the row's help
 says. Its
-Renderer offers the engine's renderers that run here, Vulkan, OpenGL 4.2,
-OpenGL ES 3.1, and Software, which draws on the CPU and needs nothing of the
-GPU (`data/renderers.ini`); `dxl-cli --probe --ini` finds the GPU's as the
-page needs them, Vulkan and EGL each in a child process of its own, so a
-driver that crashes or hangs loses its own API's answers alone, OpenGL and
-OpenGL ES each by a context made at its version, so a driver below it is
-not offered, and a
-profile made where it finds none begins on Software. A profile's
-renderer that does not run here shows as it is, "(not on this machine)"
-after it. The row is
-`Settings.json`'s `Type`, written only as a renderer is chosen; where none
-is, it shows the one the engine takes by `DeusEx.ini`'s
-`GameRenderDevice`, the software renderer for
-`SoftDrv.SoftwareRenderDevice`, else Vulkan. Mesa's CPU drivers, where
-they are installed, are rows of their own, Vulkan (lavapipe) and OpenGL
-(llvmpipe), slower than Software, which the engine takes for no GPU unless
-asked (`Settings.json`'s `CPUDriver`,
-[which device draws](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/ENGINE.md#rendering));
-the probe finds llvmpipe in a child of its own (`LIBGL_ALWAYS_SOFTWARE`).
-With Software chosen, the help of Anti-aliasing, Bloom, Bloom strength and
-the preset says that the software renderer draws neither multisampling nor
-bloom, which it leaves out
+Renderer offers the engine's two on the console, Vulkan, vulkan4xenon's,
+and Software, which draws on the CPU and needs nothing of the GPU
+(`data/renderers.ini`). The console's GPU is the same every time, so its
+probe asks nothing of it: `dxl-cli --probe --ini`, which the page and a run
+ask for, is answered in the launcher's own process with the console's facts,
+Vulkan 1.0 on Xenos (`src/platform/xbox360/gpu_probe.c` and `process.c`). A
+profile's renderer that does not run here shows as it is, "(not on this
+machine)" after it. The row is `Settings.json`'s `Type`, written only as a
+renderer is chosen; where none is, it shows the one the engine takes by
+`DeusEx.ini`'s `GameRenderDevice`, the software renderer for
+`SoftDrv.SoftwareRenderDevice`, else Vulkan. With Software chosen, the help
+of Anti-aliasing, Bloom, Bloom strength and the preset says that the
+software renderer draws neither multisampling nor bloom, which it leaves out
 ([the software device](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/NATIVES.md#the-software-device)).
-Its last row, GPU, is the GPU the Vulkan renderer draws on: Automatic, the
-engine's own choice, a discrete GPU before an integrated one, then each GPU
-the probe names by its Vulkan device, written as `Settings.json`'s `Device`
-(none for Automatic), a part of whose name the engine matches
-([which device draws](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/ENGINE.md#rendering)).
-It offers Automatic alone where the engine's `--version` lacks
-`vulkan-device`, the help line saying so, and a play with a GPU named to
-such an engine is logged, the engine taking its own; a profile's GPU that is
-none of those listed shows as it is, "(not on this machine)" after it once
-the probe has looked, unless it is a part of a listed GPU's name, which the
-engine takes; with another renderer chosen, its help says it is the Vulkan
-renderer's alone.
-
-**On a GPU that multisamples badly**, a PowerVR, whose resolve turns
-partly covered pixels into speckle (`dxl_gpu_msaa_broken`),
-anti-aliasing is Off: its row has Off alone, and its help line says why;
-Off written for it by a preset or the defaults, and a preset matched
-without it. Before a game
-that would multisample, by the profile's `Settings.json` or, with none,
-by the engine's own 4x (a first run's engine defaults), the launcher asks
-`dxl-cli --probe`, once a run, and on such a GPU writes Off there, the
-file made from the defaults file when there is none (`src/app/run.c`).
-
-**Keyboard & mouse** has the game's key menu's actions, and the commands the
-game's defaults bind besides (the pause menu, the belt's slots, the
-augmentations' F-keys), two keys each from `User.ini`'s `[Engine.Input]`. A
-slot takes the next key, mouse button or wheel notch; Esc puts it back, as
-its Cancel hint clicked does, Delete takes the key away. A key bound to
-another action asks: that action instead, or both (`a|b`), the key then each
-one's. Keys are named as the engine's window names them, as the original
-does (`src/core/keys.c`, DXWidgets' SDL window's KeyEventToInputKey): a
-typing key by the layout, AZERTY's, QWERTZ's, Dvorak's, Swedish's, ABNT's
-and JIS's own as Wine names them and any other's by its US place; the
-keypad's digits and point by Num Lock, with it off the keys they move by
-(`Up`, `Insert`, 5 `Unknown0C`);
-the ISO key `JoyZ`, as the original names it, the left trigger's axis's
-name too, so a Controller Layout chosen blanks a binding of it and its row
-reads Custom, and the defaults put back pass it over; a shift, control or alt
-as `Shift`, `Ctrl` or `Alt`, the name of both sides, which the engine
-follows with its side's own (`LShift`); a binding on a name that window
-never gives is marked. The game's own key menu refuses Escape, F1 to F18,
-the digits, Tilde, PrintScrn and Pause, whose bindings it does not show;
-this page shows them, and takes all but Escape.
+Anti-aliasing begins Off, the defaults file's
+(`data/engine-settings.json.default`), as the console's runs were measured
+([the port's README](../ports/xbox360/README.md)); a GPU that multisamples
+badly, a PowerVR (`dxl_gpu_msaa_broken`), has it Off and kept off before a
+game that would multisample, which the console's is not.
 
 **Launcher** begins with the engine and the game's folder. The engine:
 its version, or what is wrong with it, and as its choices the launcher's
@@ -775,16 +735,17 @@ keeps what the game takes in a name, letters, digits and `[ ] ( )`, and is
 Every run is full screen, whatever the profile's `DeusEx.ini` says
 (`src/app/run.c`): the console's screen is the TV, the game's alone.
 
-**The next run's words**, `-nosound`, `-nohard` (the software renderer, full
-screen, not in the window the original's safe mode adds `-noddraw` for) and
-`-nojoy`, are Launcher's advanced rows and Recovery's: added to the
-original's command line of the run Play starts next, and of no other.
+**The next run's words**, `-nosound` and `-nohard` (the software renderer,
+full screen, not in the window the original's safe mode adds `-noddraw`
+for), are Launcher's advanced rows and Recovery's: added to the original's
+command line of the run Play starts next, and of no other. `-nojoy` is not
+offered: the pad is the console's only way in.
 `-defaultres` is not offered: its 640 x 480 is a size full screen on the
 console does not take, the game covering the TV whatever size the ini names.
 
 The changes are in the open files at once, and written as Settings is
 left, by Done or otherwise. The launcher's volumes and reduced motion
-apply at once, its renderer from the window's next opening.
+apply at once.
 
 `Settings.json` is read as the engine reads it: a form feed among the
 blanks, a control byte in a string, a number as loose as `-.5` or `1e` and
@@ -834,10 +795,10 @@ button, the next button pressed or trigger pulled then its row, as a click
 on the model's is; a
 row for each of the sixteen buttons, named as the controller's maker names
 it (the bottom face button A on an Xbox pad, Cross on a PlayStation pad, B
-on a Nintendo pad), whose choice is Keyboard & mouse's actions; the dead
-zone, the look speeds, inverted looking, the pointer's speed in the game's
-menus and, advanced, whether the game reads the controller at all,
-`Settings.json`'s `Gamepad`; Map this controller....
+on a Nintendo pad), whose choice is the game's key menu's actions; the
+dead zone, the look speeds, inverted looking and the pointer's speed in the
+game's menus, `Settings.json`'s `Gamepad`, whose `Enabled` stays as the
+defaults file has it, true; Map this controller....
 
 **Test the controller...** shows the controller's model larger, and while
 it is up every pad's input drives the model alone, none of the window: each
@@ -1106,13 +1067,14 @@ file of 2 GiB and more there, its size whole;
 sentinel, the state folder, every launcher's mark of running, and each
 client's channel of its own, a line going to the newest;
 `test_renderers` the renderers the probe and
-the engine's build offer, the probe's answer through its ini and back, every
-GPU's name in it, and the PowerVR's anti-aliasing lock;
+the engine's build offer, the console's two among them, the probe's answer
+through its ini and back, every GPU's name in it, and the PowerVR's
+anti-aliasing lock;
 `test_xdg` the XDG folders, the spec's
 defaults where none is set. `test_settings` takes the registry's rows
-through each codec, both generations of the system ini, the sizes, the next
-run's words, `Settings.json` and the renderer where it names none, the GPU
-row, the presets and a new profile's defaults; `test_keys` the key names, bindings
+through each codec, both generations of the system ini, the numbers, the
+next run's words, `Settings.json` and the renderer where it names none, the
+presets and a new profile's defaults; `test_keys` the key names, bindings
 and their reset; `test_bindings` the controller's layouts, labels and
 actions; `test_padcurve` its sticks and triggers as the engine takes them;
 `test_padmap` SDL's mappings, `gamecontrollerdb.txt`, read back by SDL, and
@@ -1231,9 +1193,8 @@ way. `test_ui_scripts` runs `tests/ui/`'s, on a profile made from
 asked (`DXL_LAN=none`), each to its end and the launcher's exit, whose
 status it checks, and reads what they changed:
 `settings_roundtrip` changes a row of each kind on each page and finds each
-in its file as its reader takes it, a value outside its slider's range as it
-was, no renderer named where none was chosen, and the next run's words on
-that run; `settings_kept` leaves Settings on a `Settings.json` edited by
+in its file as its reader takes it, no renderer named where none was chosen,
+and the next run's words on that run; `settings_kept` leaves Settings on a `Settings.json` edited by
 hand that neither reads -- a comma before a close, a comma missing -- and
 finds it kept beside the new one, and said; `recovery` goes from a crash to
 Recovery's log, the next run on Software and another renderer, and finds
@@ -1303,7 +1264,7 @@ Changed:
 | The CD check | Dropped; an install is checked by `DeusEx.exe`'s build and the files the engine needs | No disc to wait for |
 | The setup wizard's pages, Win32 dialogs of a fixed size | A window of pages of its own, laid out in dp, for the keyboard, the mouse and a pad | The desktop's screens, from a laptop's to a television's, and pads |
 | The renderer page, the first run's and `-changevideo`'s: the drivers installed | Settings' Graphics page: the engine's renderers that run here, and its other drawing settings; `-changevideo` opens it, and its Done plays | The engine's renderers are its own; the probe says which run on this machine |
-| Safe mode's eight flags, for a relaunch | Three of them, `-nosound`, `-nohard` (without `-noddraw`'s window, which the console does not show) and `-nojoy`, for the run Play starts next | Of the others, `-no3dsound` and the processor box (MMX, KNI, K6) name what the engine does not use; full screen on the console does not take `-defaultres`'s 640 x 480, and Reset, which deletes the ini and is no flag, is not offered |
+| Safe mode's eight flags, for a relaunch | Two of them, `-nosound` and `-nohard` (without `-noddraw`'s window, which the console does not show), for the run Play starts next | Of the others, `-no3dsound` and the processor box (MMX, KNI, K6) name what the engine does not use; full screen on the console does not take `-defaultres`'s 640 x 480, `-nojoy` would leave the console's only way in, and Reset, which deletes the ini and is no flag, is not offered |
 | The save migration below FirstRun 220; the Detail page | Not carried | Of the Detail page's keys the engine reads `TextureDetail` and `SkinDetail`, each texture's mip (`TextureDetail` also leaving the detail textures out below High, as the Detail textures row does), `MinDesiredFrameRate`, the viewport sizes and the sound's (`OutputRate`, `UseReverb`, `LowSoundQuality`; `UseFilter` read and, as the original's, inert); the saves are 1112fm's |
 | No server browser: the game's menus have one | Multiplayer: the local network's servers, the master's and the favourites, one joined as the game starts; `deusex://` links | A server chosen before the game, with a pad or from a link |
 | A mod started by a shortcut of its own, `INI=` and `USERINI=` naming its inis; its `.int` files in the game's `System` | Mods: a profile of its own for each, its folders first in its paths by their absolute paths; its text read from its folders | A mod in a folder of its own, anywhere, with the game's folder left as it is |

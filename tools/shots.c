@@ -106,7 +106,6 @@ typedef enum {
     SCENE_OSK,
     SCENE_CONFIRM,
     SCENE_LOG,
-    SCENE_KEYS,
     /* The other settings pages, by their names in page_scenes. */
     SCENE_CONTROLLER,
     SCENE_CONTROLLER_END,   /* its rows' list paged to its end */
@@ -125,14 +124,14 @@ static const char *const scene_names[SCENE_COUNT] = {
     "welcome", "find", "find-none", "find-looking", "find-more", "browser", "message", "import", "home", "home-made", "home-engine", "theme-pastel", "theme-red", "repoint",
     "recovery", "recovery-save", "recovery-engine", "safe", "about", "profiles", "home-new", "saves", "saves-none", "saves-old-engine", "shots",
     "shots-none", "shot-whole", "servers", "servers-asking", "servers-failed", "servers-password", "mods", "mods-none",
-    "mod-profile", "settings", "pick", "osk", "confirm", "log", "keys",
+    "mod-profile", "settings", "pick", "osk", "confirm", "log",
     "controller", "controller-end", "padwizard", "padtest", "graphics", "audio", "gameplay", "multiplayer",
     "launcher", "graphics-engine",
 };
 
 /* The settings page each of those scenes shows. */
 static const struct { scene sc; const char *page; } page_scenes[] = {
-    { SCENE_KEYS, "Keyboard & mouse" }, { SCENE_CONTROLLER, "Controller" }, { SCENE_CONTROLLER_END, "Controller" },
+    { SCENE_CONTROLLER, "Controller" }, { SCENE_CONTROLLER_END, "Controller" },
     { SCENE_GRAPHICS, "Graphics" },
     { SCENE_AUDIO, "Audio" },
     { SCENE_GAMEPLAY, "Gameplay & HUD" }, { SCENE_MULTIPLAYER, "Multiplayer" }, { SCENE_LAUNCHER, "Launcher" },
@@ -669,7 +668,6 @@ static void set_up(scene sc, dxl_run *r, dxl_shell *s) {
             dxl_shell_confirm(s, 3, "Display", "Every setting on this page back to its default?", "Reset", "Keep them");
         break;
     }
-    case SCENE_KEYS:
     case SCENE_CONTROLLER:
     case SCENE_CONTROLLER_END:
     case SCENE_GRAPHICS:

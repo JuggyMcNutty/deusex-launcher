@@ -305,8 +305,6 @@ typedef struct dxl_shell {
         int            rumbling;
     } pad_test;
     /* A key captured for an action, waiting on the answer to whose it is. */
-    int          bind_action, bind_slot;
-    char         bind_key[32];
 
     /* The log page: which log, read as it opened, its lines, the first
      * shown. */

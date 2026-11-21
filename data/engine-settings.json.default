@@ -2,7 +2,7 @@
   "RenderDevice": {
     "Type": "Vulkan",
     "CPUDriver": false,
-    "Antialias": "MSAA4x",
+    "Antialias": "Off",
     "Light": "Normal",
     "Gamma": "D3D9",
     "GammaCorrectScreenshots": false,
