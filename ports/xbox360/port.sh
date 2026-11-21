@@ -64,8 +64,12 @@ x360_sdl3() {
 
 # vulkan4xenon's library, by its own Makefile in its checkout, then into
 # deps/prefix/xbox360 with its headers and the Vulkan headers it carries.
+# Its entry points are renamed there, vkFoo to v4x_vkFoo: the engine reaches
+# Vulkan through volk, whose function pointers have the API's own names, so
+# the library and they would clash; volk starts from v4x_vkGetInstanceProcAddr
+# instead, and every other entry point comes through it, as from a loader.
 x360_vulkan() {
-    local recipe="vulkan4xenon $VULKAN4XENON_COMMIT, xsdk $XSDK_COMMIT, ${DX_XSDK_GCC##*/}"
+    local recipe="vulkan4xenon $VULKAN4XENON_COMMIT, xsdk $XSDK_COMMIT, ${DX_XSDK_GCC##*/}, v4x_ names"
     if [ "$(cat "$X360_PREFIX/.dx-vulkan" 2>/dev/null)" = "$recipe" ]; then
         say "vulkan4xenon present: $X360_PREFIX"
         return 0
@@ -76,7 +80,12 @@ x360_vulkan() {
         build/libvulkan4xenon.a >"$X360_PREFIX/vulkan4xenon-build.log" 2>&1 ||
         { tail -30 "$X360_PREFIX/vulkan4xenon-build.log" >&2; die "vulkan4xenon would not build"; }
     mkdir -p "$X360_PREFIX/lib" "$X360_PREFIX/include"
-    cp "$X360_VULKAN/build/libvulkan4xenon.a" "$X360_PREFIX/lib/"
+    local tc="$DX_XSDK_GCC/bin/powerpc-xsdk-elf-" names="$X360_PREFIX/vulkan4xenon-names.txt"
+    "${tc}nm" -g --defined-only "$X360_VULKAN/build/libvulkan4xenon.a" |
+        awk 'NF == 3 && $3 ~ /^vk[A-Z]/ { print $3 " v4x_" $3 }' | sort -u > "$names"
+    grep -q '^vkGetInstanceProcAddr ' "$names" || die "vulkan4xenon defines no vkGetInstanceProcAddr"
+    "${tc}objcopy" --redefine-syms="$names" "$X360_VULKAN/build/libvulkan4xenon.a" "$X360_PREFIX/lib/libvulkan4xenon.a"
+    rm -f "$names"
     cp -a "$X360_VULKAN/include/." "$X360_VULKAN/third_party/vulkan-headers/include/." "$X360_PREFIX/include/"
     rm -f "$X360_PREFIX/vulkan4xenon-build.log"
     printf '%s\n' "$recipe" > "$X360_PREFIX/.dx-vulkan"

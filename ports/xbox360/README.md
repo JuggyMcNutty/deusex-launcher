@@ -7,9 +7,10 @@ reverse engineering. DXLauncher is not built for the console: the engine comes f
 
 ## Status
 
-Nothing of Deus Ex runs on the console. The toolchain builds titles that run there, xsdk's own
-test title among them ([Verified](#verified)), and the app goes to the console, starts and is read
-back over xbdm. The engine does not build for the console: its port is DXEngine's `xbox360` branch.
+The engine runs on the console as a dedicated server: Liberty Island loads and its scripts run as
+on the desktop ([Verified](#verified)), the server's screen on the TV. The game does not play
+there: the engine opens no window, SDL-xenon having no video driver, and draws no picture. Its port
+is DXEngine's `xbox360` branch.
 
 ## Build and run
 
@@ -50,7 +51,12 @@ beside the repositories, its own folders alone: `Help`, `Maps`, `Music`, `Sounds
 `run` after.
 
 `run` starts `DXEngine.xex` as the dashboard would, and prints the title's log
-(`DXEngine.log`, beside it) as it comes, until the title ends.
+(`DXEngine.log`, beside it) as it comes, until the title ends. A title starts with no command
+line: the engine takes its words from [`packaging/DXEngine.args`](packaging/DXEngine.args) beside
+it, one a line, which the app ships with `--no-launcher` and the game's folder, `game:\Game`. A
+dedicated server's words there (`--server`, `--url=<map>`) put the server's screen on the TV: the
+map, the console's address and port, the players, the ticks, the memory and the log's last lines,
+a pad's Back stopping it.
 
 **Access.** xbdm on TCP 730 at `DEVICE` (`192.168.1.118`), with no password. Override with
 `DEVICE` and `DEVICE_APPDIR`. [`tools/xbdm.py`](tools/xbdm.py) is the client every step goes
@@ -63,7 +69,7 @@ The branch is linux-x86_64's launcher, with this port in place of linux-x86_64's
 
 | Edit | Its own files | Shared files touched |
 |---|---|---|
-| The port: xsdk's toolchain, the engine alone, the console reached over xbdm | `ports/xbox360/*` | `CMakePresets.json` (the host preset native); `ports/linux-x86_64/` down to its `port.cmake`, the host build |
+| The port: xsdk's toolchain, the engine alone, its words in `packaging/DXEngine.args`, the console reached over xbdm | `ports/xbox360/*` | `CMakePresets.json` (the host preset native); `ports/linux-x86_64/` down to its `port.cmake`, the host build |
 
 ## The device, as measured
 
@@ -82,7 +88,9 @@ Read over xbdm (`tools/xbdm.py info`) on the owner's console:
 | What | Result |
 |---|---|
 | xsdk's test title, `xsdk_test.xex` at xsdk `9e6de98f6b5d`, built here, sent and started over xbdm, its log read back | 662 checks passed and 4 failed, each for the console's setup: no `net_host.txt` beside it naming the PC, no pad on port 1 (state and rumble), the speakers not at Dolby Digital 5.1 |
-| `tools/xbdm.py` on the console | `sync` twice (the second sends nothing), a changed file sent with its previous copy kept, `get`, `rm -r`; `launch`, `tail --while` until the title ended |
+| `tools/xbdm.py` on the console | `sync` twice (the second sends nothing), a changed file sent with its previous copy kept, `get`, `rm -r`; `launch`, `tail --while` until the title ended; `shot` of the dashboard, its colours as on the TV |
+| A dedicated server of Liberty Island for 60 s (`--server`, a timeline's `exit`), on the console and on linux-x86_64 from the same engine tree, an ini without the master servers' uplinks | the same lines from the scripts in the same order, and the same collection of the map's: 47,616 objects to 41,490, 173,359 references, 52 actors and 6,073 other objects freed; the collection 241 ms there against 27 ms on the desktop; exit 0 |
+| The server's screen | the display opened at 1280x720, scaled to the 1080p output (the title's log) |
 
 ## Gotchas
 
@@ -92,3 +100,6 @@ Read over xbdm (`tools/xbdm.py info`) on the owner's console:
 - **A stack overflow hangs the console** until it is restarted, and a title has no fault
   handler: a crash ends it within seconds, the dashboard back, its log stopped where it was.
 - **The title's log** is beside its `.xex`, named after it, and can be read while it runs.
+- **xbdm's screenshot is the kernel's front buffer**: a title that presents its own, as xsdk's
+  720p frames are, comes out at the kernel's 640x480, torn. The engine's frames come from its own
+  `shot`.

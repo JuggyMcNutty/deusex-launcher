@@ -16,6 +16,8 @@ The port's deploy, run and log steps go through it (port.sh); it needs nothing b
     xbdm.py [--host H] wait <xex> [--timeout S]   until the title has started and ended
     xbdm.py [--host H] tail <file> [--while <xex>] [--from-start]
                                                   print a log's new lines while the title runs
+    xbdm.py [--host H] shot <png>                 the kernel's front buffer, untiled: the dashboard,
+                                                  not a title's own (xsdk's 720p frames)
 
 Paths on the console are xbdm's: a drive as it names it (Hdd:, Usb0:, ...) and backslashes;
 slashes are taken too. The host is $DEVICE unless --host names one.
@@ -36,6 +38,7 @@ import socket
 import struct
 import sys
 import time
+import zlib
 
 PORT = 730
 MANIFEST = ".dx-manifest"
@@ -334,6 +337,57 @@ def cmd_launch(x, a):
     print(f"launched {a.xex}", file=sys.stderr)
 
 
+def tiled_offset(x, y, width, log_bpp):
+    """The pixel at (x, y) of a surface Xenos keeps in its 2D tiled layout, as
+    the offset of its texel in the surface's memory: tiles of 32x32, each a
+    swizzle of 8x8 micro-tiles and banks, as emulators document the layout
+    (XGAddress2DTiledOffset); width in texels, log_bpp the texel's bytes'
+    log2."""
+    aligned = (width + 31) & ~31
+    macro = ((x >> 5) + (y >> 5) * (aligned >> 5)) << (log_bpp + 7)
+    micro = ((x & 7) + ((y & 6) << 2)) << log_bpp
+    offset = macro + ((micro & ~15) << 1) + (micro & 15) + ((y & 8) << (3 + log_bpp)) + ((y & 1) << 4)
+    return (((offset & ~511) << 3) + ((offset & 448) << 2) + (offset & 63) + ((y & 16) << 7)
+            + (((((y & 8) >> 2) + (x >> 3)) & 3) << 6)) >> log_bpp
+
+
+def write_png(path, width, height, rows):
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    raw = b"".join(b"\0" + r for r in rows)
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n")
+        f.write(chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)))
+        f.write(chunk(b"IDAT", zlib.compress(raw, 6)))
+        f.write(chunk(b"IEND", b""))
+
+
+def cmd_shot(x, a):
+    """The front buffer xbdm hands over: tiled 32-bit texels, each B, G, R, A
+    as memory holds them (the parameters' format k_8_8_8_8), untiled into a
+    PNG of the frame's size. It is the kernel's front buffer as xbdm knows
+    it: a title that presents its own (xsdk's 720p frames) is read at the
+    kernel's 640x480, torn; the engine's own shot takes its frames."""
+    status, _ = x.command("screenshot")
+    if not status.startswith("203"):
+        raise XbdmError(f"screenshot: {status}")
+    params = parse_fields(x.line().replace(",", ""))
+    width, height = int(params["width"], 16), int(params["height"], 16)
+    pitch, size = int(params["pitch"], 16), int(params["framebuffersize"], 16)
+    data = x.read_exact(size)
+    texels = pitch // 4
+    rows = []
+    for y in range(height):
+        row = bytearray(width * 3)
+        for px in range(width):
+            o = tiled_offset(px, y, texels, 2) * 4
+            row[px * 3:px * 3 + 3] = (data[o + 2], data[o + 1], data[o])
+        rows.append(bytes(row))
+    write_png(a.local, width, height, rows)
+    print(f"{a.local}: {width}x{height}, the console's output {int(params['sw'], 16)}x{int(params['sh'], 16)}",
+          file=sys.stderr)
+
+
 def cmd_running(x, a):
     print(x.running())
 
@@ -411,6 +465,7 @@ def main():
     s.set_defaults(func=cmd_sync)
     s = sub.add_parser("launch"); s.add_argument("xex"); s.set_defaults(func=cmd_launch)
     sub.add_parser("running").set_defaults(func=cmd_running)
+    s = sub.add_parser("shot"); s.add_argument("local"); s.set_defaults(func=cmd_shot)
     s = sub.add_parser("wait"); s.add_argument("xex"); s.add_argument("--timeout", type=int, default=600)
     s.set_defaults(func=cmd_wait)
     s = sub.add_parser("tail"); s.add_argument("path"); s.add_argument("--while", dest="while_xex")
