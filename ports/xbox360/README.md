@@ -11,14 +11,20 @@ The engine runs on the console, its port DXEngine's `xbox360` branch. As a dedic
 Liberty Island loads and its scripts run as on the desktop, the server's screen on the TV. As the
 game, the intro and Liberty Island play on the TV at 720p, drawn by the Vulkan device on
 vulkan4xenon as on the desktop, its HUD too, or by the software device, and the sound device
-starts. Liberty Island draws at 9.3 frames a second, the CPU's 91 ms of each frame's drawing the
-limit; a save made there loads on the PC and the PC's there. DXLauncher's title starts there, its
-first-run page on the TV at 720p, makes a profile of `game:/Game` and plays it: it hands the game
-over to the engine's title, which hands back as it ends, and the launcher's next start records the
-game's end as its wait on the game does on a desktop. Its pages are the console's: the big screen
-alone, the pad's hints from the first frame, no desktop, deleting for good, the game full screen,
-and settings cut to what the console can use. No pad has been tried and no sound listened to
-([Verified](#verified)).
+starts; DXCapture's scripted runs show it as the desktop's runs of the same consoles do, but for
+[REN.97](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md#ren-the-renderer).
+Liberty Island draws at 9.3 frames a second, the engine's own work on one of the CPU's six
+hardware threads the limit ([Performance](#performance)); a save made there loads on the PC and
+the PC's there. DXLauncher's title starts there with no first run's pages, the game's profile
+made from `game:/Game` at its first start, and plays it: it hands the game over to the engine's
+title, which hands back as it ends, and the launcher's next start records the game's end as its
+wait on the game does on a desktop. Its pages are the console's: the big screen alone, the pad's
+hints from the first frame, no desktop, deleting for good, the game full screen, the settings cut
+to what the console can use, the mods dropped in `game:/Mods` each a switch on Home's Mods, and
+DXController always on. Played by hand, a new game started from the game's menu runs out of the
+title's memory as Liberty Island starts
+([ENG.62](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md#eng-the-engine-its-input-and-its-config));
+no sound has been listened to ([Verified](#verified)).
 
 ## Build and run
 
@@ -56,10 +62,12 @@ changes the ABI everything is built for.
 `deploy` sends the staged app into `DEVICE_APPDIR` (`Hdd:\Apps\DeusEx`), which is `game:\` to a
 title started from there. It sends only the files whose MD5 differs from what the last deploy
 sent, each one read back. The console's copies of those go into `.prev-<date-time>` there first,
-and nothing is deleted. `--game` sends the game into its `Game` folder, from the `gamefiles/`
-beside the repositories, its own folders alone: `Help`, `Maps`, `Music`, `Sounds`, `System` and
-`Textures`, without the IDA databases, crash dumps, logs and engine inis there. `--run` runs
-`run` after.
+and nothing is deleted: copying a previous copy back is a rollback, and the `.prev-` folders
+gather until deleted by hand (`tools/xbdm.py rm -r`). It makes the `Mods` folder there, where
+the launcher takes the player's mods from. `--game` sends the game into its `Game` folder, from
+the `gamefiles/` beside the repositories, its own folders alone: `Help`, `Maps`, `Music`,
+`Sounds`, `System` and `Textures`, without the IDA databases, crash dumps, logs and engine inis
+there. `--run` runs `run` after.
 
 `run` starts `DXEngine.xex` as the dashboard would, and prints the title's log
 (`DXEngine.log`, beside it) as it comes, until the title ends. A title starts with no command
@@ -71,8 +79,8 @@ a pad's Back stopping it.
 
 **Access.** xbdm on TCP 730 at `DEVICE` (`192.168.1.118`), with no password. Override with
 `DEVICE` and `DEVICE_APPDIR`. [`tools/xbdm.py`](tools/xbdm.py) is the client every step goes
-through, and a tool of its own: `info`, `ls`, `get`, `put`, `mkdir`, `rm`, `sync`, `launch`,
-`running`, `wait`, `tail` and `shot` (its header says how).
+through, and a tool of its own: `info`, `ls`, `get`, `put`, `mkdir`, `rm`, `mv`, `sync`,
+`launch`, `running`, `wait`, `tail` and `shot` (its header says how).
 [`tools/netlog.py`](tools/netlog.py) is the PC's end of the title's log over UDP and of the
 engine's heartbeat, where `net_log.txt` beside the title names the PC ([Gotchas](#gotchas)).
 
@@ -101,7 +109,7 @@ may meet them:
 | Edit | Its own files | Shared files touched |
 |---|---|---|
 | The port: xsdk's toolchain, the engine alone, its window by an SDL3 video driver of the port's own, its words in `packaging/DXEngine.args`, the console reached over xbdm | `ports/xbox360/*` | `CMakePresets.json` (the host preset native); `ports/linux-x86_64/` down to its `port.cmake`, the host build |
-| DXLauncher a title of its own: the console's platform code where POSIX's will not do -- a drive as a path's root, no links, its files in `game:/DXLauncher`, one title at a time (no second launcher, no child program: the game handed over by `xsdk_launch`, the engine's `--version` its `DXEngine.version`), the GPU named, no trash and no app menu -- the finder's places the console's drives, SQLite without an operating-system layer, SDL-xenon prebuilt | `src/platform/xbox360/*`, `src/core/finder_places_xbox360.c`, `cmake/sqlite_no_os.c` | `CMakeLists.txt` (a port's `DXL_OS`, a platform file it has none of POSIX's; a console's title packed by `elf2xex`); `CMakePresets.json` (`xbox360`); `cmake/deps.cmake` (a port's prebuilt SDL3 and system libraries); `cmake/sqlite.cmake` (no operating-system layer); `src/platform/fs.h` (a port's program suffix, `.xex`) |
+| DXLauncher a title of its own: the console's platform code where POSIX's will not do -- a drive as a path's root, no links, its files in `game:/DXLauncher`, one title at a time (no second launcher, no child program: the game handed over by `xsdk_launch`, the engine's `--version` its `DXEngine.version`), the GPU named, no trash and no app menu -- the finder's places the console's drives, SQLite without an operating-system layer, SDL-xenon prebuilt | `src/platform/xbox360/*`, `src/core/finder_places_xbox360.c`, `cmake/sqlite_no_os.c` | `CMakeLists.txt` (a port's `DXL_OS`, a platform file it has none of POSIX's; a console's title packed by `elf2xex`); `CMakePresets.json` (`xbox360`); `cmake/deps.cmake` (a port's prebuilt SDL3 and system libraries); `cmake/sqlite.cmake` (no operating-system layer); `src/platform/fs.h` (a port's program suffix, `.xex`); `THIRD-PARTY.md` (SDL-xenon and the port's driver, the titles' runtimes, vulkan4xenon) |
 | The game's end the next start's (`DXL_HANDBACK`): a note of the profile, the game's log and its start written as the game is handed over; the hand-back the engine's title gives the launcher's as its launch data (its kept lines and `status <code>`), the run's end recorded from both and taken as a game's end, Home again after a clean one; the engine's own log (`DXL_GAME_LOG`) kept as the game's at the next start, a hand-back or none, for Recovery; the title's words from `DXLauncher.args` beside it, `--env=` among them (`DXL_ARGS_FILE`) | -- | `src/app/run.c` (the note, the hand-back, the end recorded apart from the play; Home after a clean end by default); `src/platform/process.h` (`dxl_game_handback`); `src/main.c` (the words file) |
 | The big screen alone, the pad's hints from the first frame; no switch, offer, F11, launcher's size or window sizing | | `src/screens/window.c` (no launcher size or `[Window]` read, no fit to a desktop's work area), `src/app/session.h`, `src/ui/kit.{c,h}` (no F11, no fit scale), `src/screens/{shell,settings}.c` and `shell.h` (no offer, no `dxl_shell_big`), `src/core/settings_table.c` (Big screen and the launcher's size gone), `tools/shots.c` (no offer's scene); `src/core/bigscreen.{c,h}` and `test_bigscreen` gone, with `--big-screen` (`src/main.c`, `src/app/run.{c,h}`, `tests/test_play.c`), the UI scripts' `big` (`src/screens/uiscript.{c,h}`), `CMakeLists.txt`, `tests/CMakeLists.txt`; the `big_screen*` UI scripts gone; `tests/test_ui_{scripts,text}.c` |
 | No desktop: no app menu, `xdg-open` or folder dialog, Home's The mod's folder... the launcher's browser at once | | `src/platform/desktop.h`, `src/platform/posix/desktop.c`, `test_desktop` and the `.desktop.in` gone; `src/main.c`, `src/screens/{window,about,log,shots,mods,firstrun,home,shell}.c`, `shell.h`, `window.h`, `src/platform/process.h`, `src/platform/posix/process.c`, `src/ui/icon.{c,h}` (no `dxl_icon_save`), `CMakeLists.txt`; `tests/test_{process,shell_choose}.c` |
@@ -134,13 +142,81 @@ Read over xbdm (`tools/xbdm.py info`) on the owner's console:
 | The server's screen | the display opened at 1280x720, scaled to the 1080p output (the title's log) |
 | The intro on the Vulkan device (`Settings.json`'s `Type` `Vulkan`), 50 s, a shot at 40 s and 46 s | every shader compiled on the console by xost; the DX logo as linux-x86_64 draws it, in the engine's shots and in xbdm's screenshot of the same run, each shot read back twice alike; the sound device started; exit 0 |
 | The intro on the software device (`Type` `Bitmap`), the same run | its six threads; Ion Storm's logo as linux-x86_64 draws it, still showing at 46 s, where the Vulkan device had reached the DX logo; exit 0 |
+| Liberty Island on the Vulkan device, 90 s, shots at 70 s and 85 s | the dock, the statue and the skyline as linux-x86_64 draws them, the HUD too; the title at 343.9 MB after the map's collection; exit 0; its frame rate [Performance](#performance)'s |
+| A QuickSave made on the console by a timeline at Liberty Island's start, loaded on linux-x86_64; linux-x86_64's loaded on the console | each loads, the dock as it was saved, the two sides' shots alike but for the HUD's scale; the console's save a package as the PC's, little endian throughout (DXEngine 581ae4eb, its unsigned fields) |
+| DXCapture's consoles on the console by `tools/consolecap.sh` and on linux-x86_64 by `dxcap.sh dxe`, the Vulkan device without multisampling | `SpriteConsole`, `FlashConsole`, `DecalConsole`, `CaptureConsole`, `FloatConsole`, `BumpConsole`, `ChurnConsole`, `EventEdgesConsole` and `FireHeatConsole` alike, their logged lines and their shots; `FlightConsole` alike with the desktop held to the console's 9 frames a second (`DXCAP_FPS=9`); `ParticleConsole` and `LaserConsole` alike once a script struct's bool was read by its mask and a palette's colours as little-endian words (DXEngine b86812e4, 27f42c66), the console's smoke sparser at its frame rate, the game spawning particles a frame; `CoronaConsole` alike but for REN.97 |
 | DXLauncher's title: `--game=game:/Game --import`, then `--play` with `DXL_ENGINE_ARGS=--timeline=` a 30 s timeline's | the profile made from `game:/Game`, its save among it; then the launcher, the engine and the launcher in turn: the game handed over, its timeline's exit, the hand-back "0, cleanly", `LastRun.ini` written clean, `Running.ini` and the note gone, the dashboard back |
 | A game DXLauncher handed over, ended from the PC by another title's start (no hand-back), then DXLauncher started | Recovery: "The last run did not end cleanly", the end of the engine's log (kept from `DXEngine.log`), its pad found ("DXController: the Xbox360 pad active") |
 | DXLauncher's pages, driven by a UI script (`DXL_UI_SCRIPT` by `DXLauncher.args`' `--env=`), each shot as a PNG | the big screen at 720p, the pad's hints from the first frame; Home with the profile, its save's snapshot; Settings' seven pages, no vertical sync, HDR, GPU or Keyboard & mouse, Vulkan the renderer; the Controller page naming the console's pad, "Xbox 360 Controller, SDL's mapping"; About with `game:/DXLauncher`'s folders |
-| Home's Play by the script, the engine's title playing a 30 s timeline, then the launcher's title again | Home, the game handed over, its timeline's exit, the hand-back "0, cleanly", Home again with "ended cleanly" and the game's time, the script's second half on the second start |
+| Home's Play by the script, the engine's title playing a 30 s timeline, then the launcher's title again | Home, the game handed over, its timeline's exit, the hand-back "0, cleanly", Home again with "ended cleanly" and the game's time, the script's second half on the second start; in the game, DXController's root window (`ControllerRootWindow`, its 38 places to move between) and the pad active, the mod's `DeusEx.u` made on the console by the launcher's patch (`game:/DXLauncher/data/dxcontroller/`) |
 | DXLauncher's first start with no `game:/DXLauncher` (moved aside) | the profile made from `game:/Game` at once, its save copied, Home with no first run's pages; Home's ten buttons on the screen |
+| Multiplayer by a UI script | the servers of 333networks' master and of the local network listed, 7 answering, sorted by ping; none joined |
+| A new game from the game's menu, by hand with the pad, after DXLauncher's Play | the menus worked by the pad in DXController's mode, XAM's keyboard taking the new game's name; the intro, then Liberty Island, where the title ran out of memory (ENG.62); its hand-back's status 1 and `std::bad_alloc` Home's last run |
 | Hotel Carone in `game:/Mods`, its switch on Mods by a UI script, then off | its profile made at once from the game and the mod, Home with "Mod: HotelCarone"; DXController held off there (a mod's profile); off, `default` again; Settings' Launcher page with no engine or game's folder row |
-| Liberty Island on the Vulkan device, 90 s, shots at 70 s and 85 s, `stat fps` between | the dock, the statue and the skyline as linux-x86_64 draws them, the HUD too; 8.5 frames a second, 117 ms a frame, 99 ms of it the drawing (the engine's `stat fps`); the title at 343.9 MB after the map's collection; exit 0 |
+
+## Performance
+
+Liberty Island's level start (`01_NYC_UNATCOIsland`), the Vulkan device at 1280x720 without
+multisampling (the launcher's defaults); frames a second and milliseconds a frame by the
+engine's `stat fps`, its line read from the engine's shot, at the engine each row names, the
+two rows of `5452d83` two runs of the same build.
+
+| Engine | FPS | Frame | Render |
+|---|---|---|---|
+| `dfb1889` | 8.5 | 117 | 99 |
+| `5452d83` | 9.2 | 108.4 | 91.4 |
+| `5452d83` | 9.3 | 107.7 | 91.1 |
+
+The render is the frame's drawing on the CPU, the visibility pass in it; the rest is the tick
+and the view. The engine runs on a thread of its own, the main thread waiting on it, and its
+work there is the frame: vulkan4xenon's waits for the GPU take 0.1% of it, so the frame is the
+CPU's, on one of the Xenon's six hardware threads, an in-order core that stalls on each load
+that misses its cache.
+
+Tried and not kept, each measured as above: newlib's `floor`, `ceil`, `trunc` and `round`, some
+490 calls in the engine, each moving its value through memory, replaced by ones that keep it in
+the float registers (no change to the frame); and link-time optimisation (9.3 frames a second,
+within a run's noise).
+
+### Where a frame goes
+
+`5452d83`, the run of 9.3 frames a second, from 937 samples of the engine's thread over 30 s
+([measuring](#measuring)), each as its share of the samples and so of the frame, in ms of the
+107.7 ms frame:
+
+- **The visibility pass ~47** (`VisibleFrame::Process` 44%): the BSP walk (`ProcessNode` 33.6%
+  with what it calls, 11.8% its own), each node's surfaces tested against `BspClipper`'s
+  occlusion grid (`CheckSurface` 14.6%: `DrawPolygon` 14.7% own, `DrawSpan` 2.7%), the actors'
+  proxies (`AddActorProxies` 9.4%), the portals (`CheckPortal` 3.6%).
+- **Drawing what is visible ~34** (`VisibleFrame::Draw` 31.8%): the meshes (`DrawLodMeshDX`
+  9.4%, `DrawLodMeshFaceDX` 6.5% own), the views through portals (`DrawPortals` 9.3%), the
+  translucent (8.8%) and opaque (4.5%) nodes, the lights' set-up each frame
+  (`LightSystem::BeginFrame` 1.8%); the textures that change each frame (`UTexture::Update` 3.9%,
+  the wet textures' `StepWater` 2.7% of it), their rows sent to the GPU (`UploadTextureRect`
+  2.9%), the light maps (`GetLevelLightmap` 2.9%); vulkan4xenon's own ~3.5%, its submit 1.7%
+  and a texture's copy into the GPU's tiled layout 1.3% (xsdk's `copy_rows`).
+- **The tick ~18** (`ULevel::Tick` 16.6%): the scripts (`Frame::Call` 14.7%, the events
+  `CallEvent` 9.7%), the pawns (`UPawn::Tick` 7.8%), `dynamic_cast` 4.5%.
+- **The rest ~9**: the sound device's update (`UDXEngineAudioDevice::Update` 1.9%) and the
+  frame's other work.
+
+### Measuring
+
+`scripts/dx.sh profile xbox360 [seconds] [label] [map]` plays the map, Liberty Island by default,
+as DXLauncher plays the default profile -- its inis and its engine folder, so its `Settings.json`,
+the launcher's defaults' where it has none yet -- the engine's `stat fps` on from 60 s in. It
+samples the engine's thread for `seconds` (30) from then, takes the engine's shot after and ends
+the title, and brings the samples, their report and the shot to
+`build/xbox360/profile/<label>-*`: the frame rate is the shot's foot, the `stat fps` line. The
+engine's own `DXEngine.args` is the run's while it runs and put back after, its timeline
+removed; the engine is
+launched once, after the dashboard has run some 45 s ([Gotchas](#gotchas)).
+
+[`tools/xprof.py`](tools/xprof.py) is the sampler and its report (its header says how): over
+xbdm, the title stopped as a debugger breaks it some 31 times a second, the engine's thread's
+registers and stack read, each sample's calls by the PowerPC back chain, checked against the
+build's ELF, `build/xbox360/engine/DXEngine`, which must be the build the console runs. The
+title runs slower while it is sampled; the shot comes 5 s after, at its own rate again.
 
 ## Gotchas
 
@@ -161,9 +237,10 @@ Read over xbdm (`tools/xbdm.py info`) on the owner's console:
   at its HUD's first tile, whose vertices' zeros were stored so.
 - **A hang that takes the console leaves no log on its disk**: its file's last lines never
   reach it. `net_log.txt` beside the title (`<PC address> 7371`) sends each line over UDP as it
-  is written, and the engine's trace (a word `--env=DXE_VK_TRACE=1` or `2` in `DXEngine.args`)
-  logs each step of the Vulkan device's frames, with a heartbeat on the next port:
-  `tools/netlog.py` on the PC keeps both, timed, so the last steps before the console stopped,
+  is written, to the PC by its address: a PC whose address its network changes gets nothing
+  until the file names the new one. The engine's trace (a word `--env=DXE_VK_TRACE=1` or `2` in
+  `DXEngine.args`) logs each step of the Vulkan device's frames, with a heartbeat on the next
+  port: `tools/netlog.py` on the PC keeps both, timed, so the last steps before the console stopped,
   and whether it was the console or the engine that stopped, are there.
 - **The title's log** is beside its `.xex`, named after it, and can be read while it runs.
 - **What xsdk's present shows reaches no xbdm screenshot** (below): the port's SDL3 driver saves

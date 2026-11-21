@@ -2,9 +2,10 @@
 # DashLaunch with xbdm. DXEngine is a title of its own, DXEngine.xex,
 # cross-built by xsdk's toolchain (GCC for powerpc-xsdk-elf) against xsdk,
 # its SDL3 (SDL-xenon) and its Vulkan (vulkan4xenon), each pinned below by
-# commit. The launcher is not built for the console yet: the engine comes
-# first (README.md). The app goes to the console, starts there and is read
-# back over xbdm (tools/xbdm.py).
+# commit. DXLauncher is a title of its own beside it, DXLauncher.xex,
+# handing the game to the engine's title and taking it back (README.md).
+# The app goes to the console, starts there and is read back over xbdm
+# (tools/xbdm.py).
 PORT_DESC="Xbox 360 (RGH or JTAG, xsdk): DXEngine and DXLauncher as titles of their own, cross-built"
 PORT_ENGINE=1
 PORT_LAUNCHER="DXLauncher.xex"
@@ -167,4 +168,78 @@ port_run() {
     local xex="$DEVICE_APPDIR\\DXEngine.xex"
     x360_xbdm launch "$xex"
     x360_xbdm tail "$DEVICE_APPDIR\\DXEngine.log" --while "$xex" --from-start
+}
+
+# profile [seconds] [label] [map]: the map, Liberty Island by default, played
+# by the engine's title as DXLauncher plays the default profile -- its inis,
+# its engine folder and so its Settings.json, the launcher's defaults' where
+# it has none yet -- with the engine's stat fps from 60 s in, its thread
+# sampled over xbdm for <seconds> (30) from then (tools/xprof.py), its frame
+# shot after, and the title ended. The samples, their report against the
+# build's ELF and the shot land in build/xbox360/profile/<label>-*. The
+# engine's own DXEngine.args is the run's while it runs and put back after,
+# the timeline removed; the title is launched once the dashboard has run some
+# 45 s, and once only (README.md, Gotchas).
+port_profile() {
+    local secs="${1:-30}" label="${2:-profile}" map="${3:-01_NYC_UNATCOIsland}"
+    local out="$BUILD/profile" prof='game:\DXLauncher\config\profiles\default'
+    local shots="$DEVICE_APPDIR\\DXLauncher\\config\\profiles\\default\\engine\\Screenshots"
+    local elf="$BUILD/engine/DXEngine" xex="$DEVICE_APPDIR\\DXEngine.xex" t now
+    [ -f "$elf" ] || die "no $elf: scripts/dx.sh build xbox360"
+    dx_xsdk_paths "$XSDK_COMMIT"
+    mkdir -p "$out"
+    printf 'start 60 stat fps\nstart %d shot\nstart %d exit\n' $((60 + secs + 5)) $((60 + secs + 8)) \
+        > "$out/$label-timeline.txt"
+    printf '%s\n' --no-launcher '--timeline=game:\profile.txt' "--ini=$prof\\DeusEx.ini" \
+        "--userini=$prof\\User.ini" "--userdir=$prof\\engine" "--url=$map" 'game:\Game' > "$out/$label-DXEngine.args"
+    x360_xbdm get "$DEVICE_APPDIR\\DXEngine.args" "$out/$label-DXEngine.args.before" >/dev/null
+    x360_xbdm put "$out/$label-timeline.txt" "$DEVICE_APPDIR\\profile.txt" >/dev/null
+    x360_xbdm put "$out/$label-DXEngine.args" "$DEVICE_APPDIR\\DXEngine.args" >/dev/null
+    # A profile never played has no Settings.json yet: the launcher's
+    # defaults' (anti-aliasing Off), as its first Play writes, not the
+    # engine's own 4x multisampling, untried on the console
+    if ! x360_xbdm ls "$DEVICE_APPDIR\\DXLauncher\\config\\profiles\\default\\engine" 2>/dev/null | grep -q ' Settings\.json$'; then
+        x360_xbdm put "$APP/data/engine-settings.json.default" \
+            "$DEVICE_APPDIR\\DXLauncher\\config\\profiles\\default\\engine\\Settings.json" >/dev/null
+        say "the profile's Settings.json written from the launcher's defaults"
+    fi
+    (x360_xbdm ls "$shots" 2>/dev/null || true) | awk '{print $NF}' | sort > "$out/$label-shots.before"
+    local steady=0
+    for t in $(seq 1 90); do
+        case "$(x360_xbdm running 2>/dev/null || true)" in
+            *DXEngine*|*DXLauncher*|*lhelper*|'') steady=0 ;;
+            *) steady=$((steady + 1)) ;;
+        esac
+        [ "$steady" -ge 18 ] && break
+        sleep 2.5
+    done
+    x360_xbdm launch "$xex" >/dev/null
+    now=""
+    for t in $(seq 1 45); do
+        now="$(x360_xbdm running 2>/dev/null || true)"
+        case "$now" in *DXEngine*) break ;; esac
+        sleep 2
+    done
+    case "$now" in
+        *DXEngine*) ;;
+        *) x360_xbdm put "$out/$label-DXEngine.args.before" "$DEVICE_APPDIR\\DXEngine.args" >/dev/null
+           die "the engine's title not running 90 s after its launch -- not launched again" ;;
+    esac
+    sleep 60
+    python3 -I "$PORT_DIR/tools/xprof.py" sample "$DEVICE" "$secs" "$out/$label-samples.txt"
+    for t in $(seq 1 $((secs + 30))); do
+        x360_xbdm running 2>/dev/null | grep -q DXEngine || break
+        sleep 2
+    done
+    x360_xbdm put "$out/$label-DXEngine.args.before" "$DEVICE_APPDIR\\DXEngine.args" >/dev/null
+    x360_xbdm rm "$DEVICE_APPDIR\\profile.txt" >/dev/null 2>&1 || true
+    local shot
+    shot="$(x360_xbdm ls "$shots" | awk '{print $NF}' | sort | comm -13 "$out/$label-shots.before" - | tail -1)"
+    [ -z "$shot" ] || x360_xbdm get "$shots\\$shot" "$out/$label-frame.bmp" >/dev/null
+    python3 -I "$PORT_DIR/tools/xprof.py" report "$elf" "$DX_XSDK_GCC/bin/powerpc-xsdk-elf-nm" \
+        "$out/$label-samples.txt" > "$out/$label-report.txt"
+    head -n 24 "$out/$label-report.txt"
+    local frame=""
+    [ -z "$shot" ] || frame=", the frame with the stat fps line ($shot)"
+    say "$out/$label-*: the samples, their report$frame"
 }
