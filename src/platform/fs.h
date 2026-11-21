@@ -14,11 +14,15 @@
 
 #include <stdio.h>
 
-/* What a program's file is named with: "" here, ".exe" on Windows. */
+/* What a program's file is named with: "" here, ".exe" on Windows, a
+ * console's title's where its port names it (port.cmake: the Xbox 360's
+ * ".xex"). */
+#ifndef DXL_EXE_SUFFIX
 #ifdef _WIN32
 #define DXL_EXE_SUFFIX ".exe"
 #else
 #define DXL_EXE_SUFFIX ""
+#endif
 #endif
 
 /* The length of path's root ("/" 1, "C:/" 3); 0 when path is relative. */

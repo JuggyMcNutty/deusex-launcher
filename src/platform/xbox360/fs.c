@@ -71,7 +71,7 @@ int dxl_fs_is_link(const char *path) {
 int dxl_fs_link_dir(const char *target, const char *link) {
     (void)target;
     (void)link;
-    errno = ENOTSUP;
+    errno = EOPNOTSUPP; /* as a file system without links answers (core/profile.c) */
     return -1;
 }
 

@@ -9,6 +9,7 @@
 #include "screens/window.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #ifndef DXL_VERSION
@@ -17,7 +18,45 @@
 
 static atomic_int stop;
 
+#ifdef DXL_ARGS_FILE
+/* A console's title starts with no command line (port.cmake's
+ * DXL_ARGS_FILE: the Xbox 360's): its words, one a line, from that file
+ * beside it, as the engine takes its DXEngine.args, a word --env=NAME=VALUE
+ * setting that variable; the title's name alone where the file is not
+ * there. */
+static char **args_file(char *self, int *argc) {
+    static char *none[2];
+    none[0] = self;
+    *argc = 1;
+    FILE *f = fopen(DXL_ARGS_FILE, "rb");
+    if (!f) return none;
+    char **words = calloc(64, sizeof *words);
+    char line[1024];
+    int n = 0;
+    words[n++] = self;
+    while (n < 63 && fgets(line, sizeof line, f)) {
+        line[strcspn(line, "\r\n")] = '\0';
+        /* --env=NAME=VALUE: a variable of the environment the console has
+         * none of, as the engine's words set one */
+        char *equals = strncmp(line, "--env=", 6) ? NULL : strchr(line + 6, '=');
+        if (equals) {
+            *equals = '\0';
+            setenv(line + 6, equals + 1, 1);
+        } else if (line[0]) {
+            words[n++] = strdup(line);
+        }
+    }
+    fclose(f);
+    words[n] = NULL;
+    *argc = n;
+    return words;
+}
+#endif
+
 int main(int argc, char **argv) {
+#ifdef DXL_ARGS_FILE
+    if (argc <= 1) argv = args_file(argc > 0 ? argv[0] : "DXLauncher", &argc);
+#endif
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--version") == 0) {
             printf("deusex-launcher %s\n", DXL_VERSION);

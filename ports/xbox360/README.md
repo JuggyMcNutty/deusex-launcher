@@ -13,8 +13,10 @@ game, the intro and Liberty Island play on the TV at 720p, drawn by the Vulkan d
 vulkan4xenon as on the desktop, its HUD too, or by the software device, and the sound device
 starts. Liberty Island draws at 9.3 frames a second, the CPU's 91 ms of each frame's drawing the
 limit; a save made there loads on the PC and the PC's there. DXLauncher's title starts there, its
-first-run page on the TV at 720p; its hand-over to the engine's title and the engine's hand-back
-are to come. No pad has been tried and no sound listened to ([Verified](#verified)).
+first-run page on the TV at 720p, makes a profile of `game:/Game` and plays it: it hands the game
+over to the engine's title, which hands back as it ends, and the launcher's next start records the
+game's end as its wait on the game does on a desktop. Its pages are still the desktop's, not yet
+cut to the console; no pad has been tried and no sound listened to ([Verified](#verified)).
 
 ## Build and run
 
@@ -79,7 +81,8 @@ The branch is linux-x86_64's launcher, with this port in place of linux-x86_64's
 | Edit | Its own files | Shared files touched |
 |---|---|---|
 | The port: xsdk's toolchain, the engine alone, its window by an SDL3 video driver of the port's own, its words in `packaging/DXEngine.args`, the console reached over xbdm | `ports/xbox360/*` | `CMakePresets.json` (the host preset native); `ports/linux-x86_64/` down to its `port.cmake`, the host build |
-| DXLauncher a title of its own: the console's platform code where POSIX's will not do -- a drive as a path's root, no links, its files in `game:/DXLauncher`, one title at a time (no second launcher, no child program: the game handed over by `xsdk_launch`), the GPU named, no trash and no app menu -- the finder's places the console's drives, SQLite without an operating-system layer, SDL-xenon prebuilt | `src/platform/xbox360/*`, `src/core/finder_places_xbox360.c`, `cmake/sqlite_no_os.c` | `CMakeLists.txt` (a port's `DXL_OS`, a platform file it has none of POSIX's; a console's title packed by `elf2xex`); `CMakePresets.json` (`xbox360`); `cmake/deps.cmake` (a port's prebuilt SDL3 and system libraries); `cmake/sqlite.cmake` (no operating-system layer) |
+| DXLauncher a title of its own: the console's platform code where POSIX's will not do -- a drive as a path's root, no links, its files in `game:/DXLauncher`, one title at a time (no second launcher, no child program: the game handed over by `xsdk_launch`, the engine's `--version` its `DXEngine.version`), the GPU named, no trash and no app menu -- the finder's places the console's drives, SQLite without an operating-system layer, SDL-xenon prebuilt | `src/platform/xbox360/*`, `src/core/finder_places_xbox360.c`, `cmake/sqlite_no_os.c` | `CMakeLists.txt` (a port's `DXL_OS`, a platform file it has none of POSIX's; a console's title packed by `elf2xex`); `CMakePresets.json` (`xbox360`); `cmake/deps.cmake` (a port's prebuilt SDL3 and system libraries); `cmake/sqlite.cmake` (no operating-system layer); `src/platform/fs.h` (a port's program suffix, `.xex`) |
+| The game's end the next start's (`DXL_HANDBACK`): a note of the profile, the game's log and its start written as the game is handed over; the hand-back the engine's title gives the launcher's as its launch data (its kept lines and `status <code>`), the run's end recorded from both and taken as a game's end, Home again after a clean one; the title's words from `DXLauncher.args` beside it, `--env=` among them (`DXL_ARGS_FILE`) | -- | `src/app/run.c` (the note, the hand-back, the end recorded apart from the play; Home after a clean end by default); `src/platform/process.h` (`dxl_game_handback`); `src/main.c` (the words file) |
 
 ## The device, as measured
 
@@ -103,6 +106,7 @@ Read over xbdm (`tools/xbdm.py info`) on the owner's console:
 | The server's screen | the display opened at 1280x720, scaled to the 1080p output (the title's log) |
 | The intro on the Vulkan device (`Settings.json`'s `Type` `Vulkan`), 50 s, a shot at 40 s and 46 s | every shader compiled on the console by xost; the DX logo as linux-x86_64 draws it, in the engine's shots and in xbdm's screenshot of the same run, each shot read back twice alike; the sound device started; exit 0 |
 | The intro on the software device (`Type` `Bitmap`), the same run | its six threads; Ion Storm's logo as linux-x86_64 draws it, still showing at 46 s, where the Vulkan device had reached the DX logo; exit 0 |
+| DXLauncher's title: `--game=game:/Game --import`, then `--play` with `DXL_ENGINE_ARGS=--timeline=` a 30 s timeline's | the profile made from `game:/Game`, its save among it; then the launcher, the engine and the launcher in turn: the game handed over, its timeline's exit, the hand-back "0, cleanly", `LastRun.ini` written clean, `Running.ini` and the note gone, the dashboard back |
 | Liberty Island on the Vulkan device, 90 s, shots at 70 s and 85 s, `stat fps` between | the dock, the statue and the skyline as linux-x86_64 draws them, the HUD too; 8.5 frames a second, 117 ms a frame, 99 ms of it the drawing (the engine's `stat fps`); the title at 343.9 MB after the map's collection; exit 0 |
 
 ## Gotchas

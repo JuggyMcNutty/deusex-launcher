@@ -964,6 +964,80 @@ static int join_address(dxl_run *r, const atomic_int *stop, char *why, size_t si
     return 0;
 }
 
+/* Home again after a clean end unless the player says not: a console's,
+ * where leaving the launcher leaves for the dashboard; else not, as the
+ * original's launcher ends with its game. */
+#ifdef DXL_HANDBACK
+#define RETURN_AFTER_PLAYING 1
+#else
+#define RETURN_AFTER_PLAYING 0
+#endif
+
+#ifdef DXL_HANDBACK
+/* A console's (port.cmake's DXL_HANDBACK, the note's path: the Xbox 360's):
+ * the game is a title of its own, which this one ends to start
+ * (platform/xbox360/process.c), so a run's end is the next start's. The
+ * note, written as the game is handed over, names its profile, its log and
+ * its start; the next start reads it with the game's hand-back and ends the
+ * run as dxl_play's return would (dxl_run_main). */
+#define HANDBACK_MAX 1024
+
+static void handover_note(const dxl_run *r, const char *log) {
+    char note[PATH_MAX + 512];
+    int n = snprintf(note, sizeof note, "[Handover]\nProfile=%s\nLog=%s\nUrl=%s\n", r->session.profile.id,
+                     log ? log : "", r->url);
+    char *dir = dxl_path_dirname(DXL_HANDBACK);
+    dxl_path_mkdirs(dir);
+    free(dir);
+    dxl_err e;
+    if (n < 0 || (size_t)n >= sizeof note || dxl_fs_write_atomic(DXL_HANDBACK, note, (size_t)n, &e) != 0)
+        dxl_log("warning: no hand-over note: the game's end will go unrecorded");
+}
+
+/* A start that is a handed-over game's end: its hand-back as dxl_play's
+ * result, and the note's profile, log and start; the note removed, so that
+ * a later start is none. 1 when it is one. */
+static int handed_back(dxl_play_result *played, char *profile, size_t psize, char *log, size_t lsize, char *url,
+                       size_t usize) {
+    char back[HANDBACK_MAX];
+    if (!dxl_game_handback(back, sizeof back)) return 0;
+    dxl_ini *note = dxl_ini_load_utf8(DXL_HANDBACK, NULL);
+    if (!note) {
+        dxl_log("a game's hand-back with no note of its start: passed over");
+        return 0;
+    }
+    const char *v;
+    snprintf(profile, psize, "%s", (v = dxl_ini_get(note, "Handover", "Profile")) ? v : "");
+    snprintf(log, lsize, "%s", (v = dxl_ini_get(note, "Handover", "Log")) ? v : "");
+    snprintf(url, usize, "%s", (v = dxl_ini_get(note, "Handover", "Url")) ? v : "");
+    dxl_ini_free(note);
+    remove(DXL_HANDBACK);
+    memset(played, 0, sizeof *played);
+    played->started = 1;
+    played->status = -1;
+    for (char *line = back; line && *line;) {
+        char *end = strchr(line, '\n');
+        if (end) *end = '\0';
+        if (!strcmp(line, "hello")) played->hello = 1;
+        else if (!strcmp(line, "ready")) played->ready = 1;
+        else if (!strncmp(line, "relaunch ", 9)) {
+            free(played->relaunch);
+            played->relaunch = dxl_xstrdup(line + 9);
+        } else if (!strncmp(line, "status ", 7)) played->status = atoi(line + 7);
+        line = end ? end + 1 : NULL;
+    }
+    played->clean = played->status == 0 && played->ready;
+    if (!played->clean) {
+        free(played->relaunch);
+        played->relaunch = NULL;
+    }
+    dxl_log("the game handed back: %d%s", played->status, played->clean ? ", cleanly" : "");
+    return 1;
+}
+#endif
+
+static int recorded(dxl_run *r, char *log);
+
 /* The game, and its end recorded. A stop that came before it -- while the
  * start asked the GPU about anti-aliasing -- starts none: one started and
  * stopped at once ends before its ready, unclean, and Running.ini stays for
@@ -998,6 +1072,9 @@ static int play(dxl_run *r, const dxl_run_ui *ui, atomic_int *stop, const dxl_en
     if (ui && ui->before_play) ui->before_play(ui->ctx, r);
     dxl_play_result_free(&r->played);
     if (argv) {
+#ifdef DXL_HANDBACK
+        handover_note(r, log);
+#endif
         dxl_play(&req, &r->played);
     } else {
         /* No game: why, as a start that failed says it. */
@@ -1007,7 +1084,12 @@ static int play(dxl_run *r, const dxl_run_ui *ui, atomic_int *stop, const dxl_en
     }
     if (ui && ui->after_play) ui->after_play(ui->ctx, r);
     dxl_argv_free(argv);
+    return recorded(r, log);
+}
 
+/* The game's end recorded: the last run, from its result and its log, and
+ * Running.ini removed at a clean end; log freed. */
+static int recorded(dxl_run *r, char *log) {
     dxl_lastrun *last = &r->last;
     memset(last, 0, sizeof *last);
     last->known = 1;
@@ -1060,6 +1142,16 @@ int dxl_run_main(int argc, char **argv, const dxl_run_ui *ui, atomic_int *stop) 
         free(r);
         return DXL_RUN_EXIT_USAGE;
     }
+#ifdef DXL_HANDBACK
+    /* A handed-over game's end (handed_back): its profile opened, unless
+     * this start names one, its end recorded and taken as a game's end at
+     * the loop's first turn (6. The end) */
+    static char handed_profile[128];
+    char handed_log[PATH_MAX];
+    int resuming = handed_back(&r->played, handed_profile, sizeof handed_profile, handed_log, sizeof handed_log,
+                               r->url, sizeof r->url);
+    if (resuming && handed_profile[0] && !r->opt.profile) r->opt.profile = handed_profile;
+#endif
     if (dxl_session_open(&r->session, r->opt.profile, &e) != 0) {
         fprintf(stderr, "%s\n", dxl_err_msg(&e));
         rc = DXL_RUN_EXIT_NOGAME;
@@ -1166,6 +1258,13 @@ int dxl_run_main(int argc, char **argv, const dxl_run_ui *ui, atomic_int *stop) 
      * --play's. */
     int answered = 0, back_home = 0, home_unshown = 0;
     for (;;) {
+#ifdef DXL_HANDBACK
+        if (resuming) {
+            resuming = 0;
+            rc = recorded(r, dxl_xstrdup(handed_log));
+            goto handed;
+        }
+#endif
         /* 3. The decision. */
         if (r->config) decide(r);
         r->relaunched = 0;
@@ -1263,6 +1362,9 @@ int dxl_run_main(int argc, char **argv, const dxl_run_ui *ui, atomic_int *stop) 
         device_check(r, &v);
         commit(r, stop, &v);
         rc = play(r, ui, stop, &v);
+#ifdef DXL_HANDBACK
+    handed:
+#endif
         r->url[0] = '\0';
         /* The inis as the engine left them: it writes them whole at a clean
          * end, the game's own changes in them. */
@@ -1311,7 +1413,7 @@ int dxl_run_main(int argc, char **argv, const dxl_run_ui *ui, atomic_int *stop) 
          * Home whatever the line asks for (-safe, -changevideo), where Home
          * is shown at all. */
         if (ui && ui->view && !home_unshown && home_wanted(r) &&
-            dxl_ini_get_bool(r->session.ini, "Launcher", "ReturnAfterPlaying", 0)) {
+            dxl_ini_get_bool(r->session.ini, "Launcher", "ReturnAfterPlaying", RETURN_AFTER_PLAYING)) {
             dxl_log("back to Home after playing");
             back_home = 1;
             continue;

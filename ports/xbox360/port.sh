@@ -8,7 +8,7 @@
 PORT_DESC="Xbox 360 (RGH or JTAG, xsdk): DXEngine and DXLauncher as titles of their own, cross-built"
 PORT_ENGINE=1
 PORT_LAUNCHER="DXLauncher.xex"
-PORT_ENGINE_FILES="DXEngine.xex DXEngine.pk3"
+PORT_ENGINE_FILES="DXEngine.xex DXEngine.pk3 DXEngine.version"
 
 # The console, its xbdm on TCP 730, and the app's folder as xbdm names it:
 # game:\ to the titles started from there.

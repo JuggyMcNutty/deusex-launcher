@@ -27,3 +27,16 @@ set(DXL_PORT_SYSTEM_LIBS m)
 set(DXL_PORT_SQLITE_NO_OS ON)
 # newlib names no PATH_MAX: the longest path the launcher keeps there
 add_compile_definitions(PATH_MAX=1024)
+# The game a title of its own, which the launcher's ends to start: the run's
+# end is the next start's, by the note written as the game is handed over and
+# the hand-back the engine's title gives (src/app/run.c, DXL_HANDBACK).
+add_compile_definitions(DXL_HANDBACK="game:/DXLauncher/state/handover.ini")
+# A line of text cut to fit by snprintf, as the launcher fits a path into a
+# label, is meant: GCC 15 (the toolchain's) warns of it where the desktop's does not.
+add_compile_options(-Wno-format-truncation)
+# A title starts with no command line: the launcher's words from
+# DXLauncher.args beside it, one a line, as the engine's from DXEngine.args
+# (src/main.c).
+add_compile_definitions(DXL_ARGS_FILE="game:/DXLauncher.args")
+# A program there is a title, its file named .xex: the engine's DXEngine.xex.
+add_compile_definitions(DXL_EXE_SUFFIX=".xex")

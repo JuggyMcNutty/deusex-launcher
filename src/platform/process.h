@@ -101,4 +101,13 @@ int  dxl_run_capture(char *const argv[], int timeout_ms, char *out, size_t size,
 int  dxl_run_capture_until(char *const argv[], int timeout_ms, const atomic_int *stop, char *out, size_t size,
                            char *errs, size_t errs_size, int *status, dxl_err *err);
 
+#ifdef DXL_HANDBACK
+/* A console's (port.cmake's DXL_HANDBACK: the Xbox 360's), where the game is
+ * a title of its own that this one ends to start: the hand-back its title
+ * gave this start as its launch data -- the lines dxl_game_wait would have
+ * given ("hello", "ready", "relaunch <line>") and "status <code>", one a
+ * line -- into buf, NUL-terminated; 0 where this start is no game's end. */
+size_t dxl_game_handback(char *buf, size_t size);
+#endif
+
 #endif

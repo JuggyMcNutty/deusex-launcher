@@ -7,9 +7,8 @@
  * to this process: dxl_game_start_* returns only when the hand-over failed.
  * The environment's changes go as --env= words, which the engine sets
  * itself (the console has no environment). No other program is run and
- * waited for, so the engine is never asked --version (core/engine_args.h
- * takes its features from the app's file instead), and no browser opens a
- * link.
+ * waited for: an engine's --version is the file its build writes beside its
+ * title (dxl_run_capture_until), and no browser opens a link.
  */
 #include "platform/process.h"
 #include "core/paths.h"
@@ -22,8 +21,18 @@
 
 /* The words, a path's slashes as the engine's own (it takes either), into
  * the launch data: one a line */
+extern char **environ;
+
 static int launch_data(char *const argv[], char *const env[], char *data, size_t size) {
     size_t used = 0;
+    /* The engine's switches this title was given (its DXLauncher.args'
+     * --env=, src/main.c), as a desktop's child inherits them */
+    for (char **e = environ; e && *e; e++) {
+        if (strncmp(*e, "DXE_", 4) && strncmp(*e, "DXCAP_", 6)) continue;
+        int n = snprintf(data + used, size - used, "--env=%s\n", *e);
+        if (n < 0 || (size_t)n >= size - used) return -1;
+        used += (size_t)n;
+    }
     for (size_t i = 0; env && env[i]; i++) {
         if (!strchr(env[i], '=')) continue;
         int n = snprintf(data + used, size - used, "--env=%s\n", env[i]);
@@ -103,6 +112,23 @@ int dxl_run_capture(char *const argv[], int timeout_ms, char *out, size_t size, 
     return dxl_run_capture_until(argv, timeout_ms, NULL, out, size, errs, errs_size, status, err);
 }
 
+/* An engine's --version, which the console cannot ask it: the file its
+ * build writes beside its title as it prints it (DXEngine's
+ * cmake/xbox360_version.cmake), <title>.version, read in its place */
+static int version_file(const char *title, char *out, size_t size, int *status) {
+    size_t n = strlen(title);
+    if (n < 4 || strcmp(title + n - 4, ".xex") != 0) return -1;
+    char path[PATH_MAX];
+    snprintf(path, sizeof path, "%.*s.version", (int)(n - 4), title);
+    FILE *f = fopen(path, "rb");
+    if (!f) return -1;
+    size_t got = size ? fread(out, 1, size - 1, f) : 0;
+    fclose(f);
+    if (size) out[got] = '\0';
+    if (status) *status = 0;
+    return 0;
+}
+
 int dxl_run_capture_until(char *const argv[], int timeout_ms, const atomic_int *stop, char *out, size_t size,
                           char *errs, size_t errs_size, int *status, dxl_err *err) {
     (void)timeout_ms;
@@ -110,6 +136,15 @@ int dxl_run_capture_until(char *const argv[], int timeout_ms, const atomic_int *
     if (out && size) out[0] = '\0';
     if (errs && errs_size) errs[0] = '\0';
     if (status) *status = -1;
+    if (argv[1] && !strcmp(argv[1], "--version") && !argv[2] && version_file(argv[0], out, size, status) == 0)
+        return 0;
     dxl_err_set(err, "%s: the console runs one title at a time, none waited for", argv[0]);
     return -1;
+}
+
+size_t dxl_game_handback(char *buf, size_t size) {
+    if (!size) return 0;
+    size_t n = xsdk_launch_data(buf, size - 1);
+    buf[n] = '\0';
+    return strncmp(buf, "status ", 7) && !strstr(buf, "\nstatus ") ? 0 : n;
 }
