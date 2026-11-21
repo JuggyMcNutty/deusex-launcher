@@ -76,6 +76,19 @@ through, and a tool of its own: `info`, `ls`, `get`, `put`, `mkdir`, `rm`, `sync
 [`tools/netlog.py`](tools/netlog.py) is the PC's end of the title's log over UDP and of the
 engine's heartbeat, where `net_log.txt` beside the title names the PC ([Gotchas](#gotchas)).
 
+**Scripted runs.** [`tools/consolecap.sh`](tools/consolecap.sh) `<console> <map> [<secs>]` runs
+the engine on the console as DXEngine's `tools/dxcap.sh dxe` runs it on the desktop
+([scripted runs of both engines](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/DEVELOPMENT.md#scripted-runs-of-both-engines)):
+a console class of the DXCapture package, built by `dxcap.sh compile`, drives the game, its ini
+the game's as `dxcap.sh` makes a dxe run's (no uplink, full screen), its Settings.json dxcap's
+Vulkan one without multisampling. The engine's own `DXEngine.args` is the run's while it runs and
+put back after; the engine starts once the dashboard has run some 20 s, a title started while
+it still loads having frozen the console, and is started again where it is not seen running.
+The log and the shots land in `build/dxcap/runs/x360-<console>-<time>`, beside the desktop's
+`dxe-` runs to compare: the logged lines by their words, the shots side by side. The desktop's at
+the console's frame rate, `DXCAP_FPS=9`, sets the physics' steps apart from what the engine
+does.
+
 ## What differs from linux-x86_64
 
 The branch is linux-x86_64's launcher, with this port in place of linux-x86_64's and the
