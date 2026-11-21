@@ -31,6 +31,9 @@ add_compile_definitions(PATH_MAX=1024)
 # end is the next start's, by the note written as the game is handed over and
 # the hand-back the engine's title gives (src/app/run.c, DXL_HANDBACK).
 add_compile_definitions(DXL_HANDBACK="game:/DXLauncher/state/handover.ini")
+# The engine's log, its title's own beside it (xsdk's log), kept where the
+# launcher keeps a game's once the game is over.
+add_compile_definitions(DXL_GAME_LOG="game:/DXEngine.log")
 # A line of text cut to fit by snprintf, as the launcher fits a path into a
 # label, is meant: GCC 15 (the toolchain's) warns of it where the desktop's does not.
 add_compile_options(-Wno-format-truncation)

@@ -994,24 +994,39 @@ static void handover_note(const dxl_run *r, const char *log) {
         dxl_log("warning: no hand-over note: the game's end will go unrecorded");
 }
 
-/* A start that is a handed-over game's end: its hand-back as dxl_play's
- * result, and the note's profile, log and start; the note removed, so that
- * a later start is none. 1 when it is one. */
+/* A start after a handed-over game, the note there: its log kept where the
+ * launcher keeps a game's (the note's Log), from the engine's title's own
+ * (port.cmake's DXL_GAME_LOG), and the note removed, so that a later start
+ * is none. With the game's hand-back too, it is the game's end: the
+ * hand-back as dxl_play's result, the note's profile and start, 1. A game
+ * that never handed back -- a crash, the console turned off -- left
+ * Running.ini, which Recovery shows that log for: 0. */
 static int handed_back(dxl_play_result *played, char *profile, size_t psize, char *log, size_t lsize, char *url,
                        size_t usize) {
     char back[HANDBACK_MAX];
-    if (!dxl_game_handback(back, sizeof back)) return 0;
+    int has_back = dxl_game_handback(back, sizeof back) != 0;
     dxl_ini *note = dxl_ini_load_utf8(DXL_HANDBACK, NULL);
     if (!note) {
-        dxl_log("a game's hand-back with no note of its start: passed over");
+        if (has_back) dxl_log("a game's hand-back with no note of its start: passed over");
         return 0;
     }
     const char *v;
-    snprintf(profile, psize, "%s", (v = dxl_ini_get(note, "Handover", "Profile")) ? v : "");
-    snprintf(log, lsize, "%s", (v = dxl_ini_get(note, "Handover", "Log")) ? v : "");
-    snprintf(url, usize, "%s", (v = dxl_ini_get(note, "Handover", "Url")) ? v : "");
+    char kept_log[PATH_MAX];
+    snprintf(kept_log, sizeof kept_log, "%s", (v = dxl_ini_get(note, "Handover", "Log")) ? v : "");
+    if (has_back) {
+        snprintf(profile, psize, "%s", (v = dxl_ini_get(note, "Handover", "Profile")) ? v : "");
+        snprintf(url, usize, "%s", (v = dxl_ini_get(note, "Handover", "Url")) ? v : "");
+        snprintf(log, lsize, "%s", kept_log);
+    }
     dxl_ini_free(note);
     remove(DXL_HANDBACK);
+    dxl_err e;
+    if (kept_log[0] && dxl_path_copy(DXL_GAME_LOG, kept_log, &e) != 0)
+        dxl_log("warning: the game's log not kept: %s", dxl_err_msg(&e));
+    if (!has_back) {
+        dxl_log("the last game handed nothing back: Running.ini says how it went");
+        return 0;
+    }
     memset(played, 0, sizeof *played);
     played->started = 1;
     played->status = -1;
