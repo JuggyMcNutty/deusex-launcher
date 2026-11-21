@@ -79,25 +79,41 @@ a pad's Back stopping it.
 
 **Access.** xbdm on TCP 730 at `DEVICE` (`192.168.1.118`), with no password. Override with
 `DEVICE` and `DEVICE_APPDIR`. [`tools/xbdm.py`](tools/xbdm.py) is the client every step goes
-through, and a tool of its own: `info`, `ls`, `get`, `put`, `mkdir`, `rm`, `mv`, `sync`,
+through, and a tool of its own: `info`, `ls`, `stat`, `get`, `put`, `mkdir`, `rm`, `mv`, `sync`,
 `launch`, `running`, `wait`, `tail` and `shot` (its header says how).
 [`tools/netlog.py`](tools/netlog.py) is the PC's end of the title's log over UDP and of the
 engine's heartbeat, where `net_log.txt` beside the title names the PC ([Gotchas](#gotchas)).
 
 **Scripted runs.** [`tools/consolecap.sh`](tools/consolecap.sh) `<console> <map> [<secs>]` runs
 the engine on the console as DXEngine's `tools/dxcap.sh dxe` runs it on the desktop
-([scripted runs of both engines](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/DEVELOPMENT.md#scripted-runs-of-both-engines)):
-a console class of the DXCapture package, built by `dxcap.sh compile`, drives the game, its ini
-the game's as `dxcap.sh` makes a dxe run's (no uplink, full screen), its Settings.json dxcap's
-Vulkan one without multisampling. The engine's own `DXEngine.args` is the run's while it runs and
-put back after. The engine is launched once, after the dashboard has run some 45 s, and a title
-not running 90 s after stops the run: a launch some 30 s after a run's end has now and then
-started no title, the console freezing once and restarting once instead, before any of the
-engine's code ran, and why is not known ([Gotchas](#gotchas)).
-The log and the shots land in `build/dxcap/runs/x360-<console>-<time>`, beside the desktop's
-`dxe-` runs to compare: the logged lines by their words, the shots side by side. The desktop's at
-the console's frame rate, `DXCAP_FPS=9`, sets the physics' steps apart from what the engine
-does.
+([scripted runs of both engines](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/DEVELOPMENT.md#scripted-runs-of-both-engines)),
+and `dedicated <actor> <map> [<secs>]` as a dedicated server, as `dxcap.sh dedicated dxe` runs
+one: a console class of the DXCapture package, built by `dxcap.sh compile`, drives the game (a
+server's actor, the server), its ini the game's as `dxcap.sh` makes a dxe run's (no uplink, full
+screen), its Settings.json dxcap's Vulkan one without multisampling. It takes `dxcap.sh`'s
+`DXCAP_CONFIG`, `DXCAP_INI`, `DXCAP_USERINI`, `DXCAP_SETTINGS`, `DXCAP_TIMELINE`, `DXCAP_FLAGS`
+and `DXCAP_PORT`, and the console's own (its header says how):
+
+- `DXCAP_ENV`: `--env=` words, the engine's development switches and SDL's hints.
+- `DXCAP_SOUND=1`: the engine's sound written on the console by SDL's disk driver, in place of
+  the TV's, and brought back as the run's `audio.wav`, 16-bit at the ini's rate, as `dxcap.sh`'s
+  `DXCAP_RECORD=1` records the desktop's: the music off, but with `DXCAP_MUSIC=1`.
+- `DXCAP_SAVES=1`: the run on an empty `game:\Game\Save`, the console's own set aside and put
+  back after, the run's brought back.
+- `DXCAP_PUT` and `DXCAP_TAKE`: files put on the console for the run and taken away after, and
+  files the run makes there brought back and taken away.
+
+The engine's own `DXEngine.args` is the run's while it runs and put back after; `clean` puts
+back what a run that never finished left -- the console's saves, what it put there, the engine's
+words -- and takes the runs' folder away. The engine is launched once, after the dashboard has
+run some 45 s, and a title not running 90 s after stops the run: a launch some 30 s after a run's
+end has now and then started no title, the console freezing once and restarting once instead,
+before any of the engine's code ran, and why is not known ([Gotchas](#gotchas)). Each launch's
+outcome is a line of `build/dxcap/runs/x360-launches.txt`. The log, the shots, the inis as the
+run left them and its engine folder land in `build/dxcap/runs/x360-<console>-<time>`, beside the
+desktop's `dxe-` runs to compare: the logged lines by their words, the shots side by side, a
+recording by `tools/dxcap/sound.py`. The desktop's at the console's frame rate, `DXCAP_FPS=9`,
+sets the physics' steps apart from what the engine does.
 
 ## What differs from linux-x86_64
 

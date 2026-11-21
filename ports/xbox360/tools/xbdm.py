@@ -5,8 +5,10 @@ The port's deploy, run and log steps go through it (port.sh); it needs nothing b
 
     xbdm.py [--host H] info                       the console: name, kernel, drives, running title
     xbdm.py [--host H] ls <dir>                   a folder's entries
-    xbdm.py [--host H] get <file> <local>         a file from the console
-    xbdm.py [--host H] put <local> <file>         a file to the console, its folders made
+    xbdm.py [--host H] stat <path>                dir, or a file's size; exit 1 where none is
+    xbdm.py [--host H] get [-r] <file> <local>    a file from the console; -r: a folder, whole
+    xbdm.py [--host H] put [-r] <local> <file>    a file to the console, its folders made; -r: a
+                                                  folder, whole
     xbdm.py [--host H] mkdir <dir>                a folder and its parents
     xbdm.py [--host H] rm [-r] <path>             a file, or a folder with -r
     xbdm.py [--host H] mv <path> <to>             a file or a folder renamed, on its drive
@@ -245,7 +247,60 @@ def cmd_ls(x, a):
         print(f"{kind:>12}  {e['name']}")
 
 
+def get_tree(x, path, local):
+    """A file, or a folder with everything in it, from the console into local;
+    the number of files and their bytes."""
+    path = console_path(path).rstrip("\\")
+    a = x.attributes(path)
+    if a is None:
+        raise XbdmError(f"no {path} on the console")
+    if "directory" not in a:
+        data = x.get(path)
+        with open(local, "wb") as f:
+            f.write(data)
+        return 1, len(data)
+    os.makedirs(local, exist_ok=True)
+    files = size = 0
+    for e in x.dirlist(path):
+        n, b = get_tree(x, path + "\\" + e["name"], os.path.join(local, e["name"]))
+        files += n
+        size += b
+    return files, size
+
+
+def put_tree(x, local, path):
+    """A file, or a folder with everything in it, onto the console at path;
+    the number of files and their bytes."""
+    path = console_path(path).rstrip("\\")
+    if os.path.isdir(local):
+        x.mkdir(path)
+        files = size = 0
+        for name in sorted(os.listdir(local)):
+            if len(name) > 42:
+                raise XbdmError(f"{os.path.join(local, name)}: FATX takes names of 42 characters at most")
+            n, b = put_tree(x, os.path.join(local, name), path + "\\" + name)
+            files += n
+            size += b
+        return files, size
+    with open(local, "rb") as f:
+        data = f.read()
+    x.put(path, data)
+    return 1, len(data)
+
+
+def cmd_stat(x, a):
+    attr = x.attributes(a.path)
+    if attr is None:
+        print(f"no {a.path} on the console", file=sys.stderr)
+        sys.exit(1)
+    print("dir" if "directory" in attr else size_of(attr))
+
+
 def cmd_get(x, a):
+    if a.r:
+        files, size = get_tree(x, a.path, a.local)
+        print(f"{a.path} -> {a.local} ({files} files, {size} bytes)", file=sys.stderr)
+        return
     data = x.get(a.path)
     with open(a.local, "wb") as f:
         f.write(data)
@@ -253,10 +308,14 @@ def cmd_get(x, a):
 
 
 def cmd_put(x, a):
+    folder = console_path(a.path).rstrip("\\").rsplit("\\", 1)[0]
+    x.mkdir(folder)
+    if a.r:
+        files, size = put_tree(x, a.local, a.path)
+        print(f"{a.local} -> {a.path} ({files} files, {size} bytes)", file=sys.stderr)
+        return
     with open(a.local, "rb") as f:
         data = f.read()
-    folder = console_path(a.path).rsplit("\\", 1)[0]
-    x.mkdir(folder)
     x.put(a.path, data)
     print(f"{a.local} -> {a.path} ({len(data)} bytes)", file=sys.stderr)
 
@@ -461,8 +520,11 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("info").set_defaults(func=cmd_info)
     s = sub.add_parser("ls"); s.add_argument("path"); s.set_defaults(func=cmd_ls)
-    s = sub.add_parser("get"); s.add_argument("path"); s.add_argument("local"); s.set_defaults(func=cmd_get)
-    s = sub.add_parser("put"); s.add_argument("local"); s.add_argument("path"); s.set_defaults(func=cmd_put)
+    s = sub.add_parser("stat"); s.add_argument("path"); s.set_defaults(func=cmd_stat)
+    s = sub.add_parser("get"); s.add_argument("-r", action="store_true"); s.add_argument("path")
+    s.add_argument("local"); s.set_defaults(func=cmd_get)
+    s = sub.add_parser("put"); s.add_argument("-r", action="store_true"); s.add_argument("local")
+    s.add_argument("path"); s.set_defaults(func=cmd_put)
     s = sub.add_parser("mkdir"); s.add_argument("path"); s.set_defaults(func=cmd_mkdir)
     s = sub.add_parser("rm"); s.add_argument("-r", action="store_true"); s.add_argument("path")
     s.set_defaults(func=cmd_rm)
