@@ -36,9 +36,9 @@ void dxl_page_welcome(dxl_shell *s, dxl_rect r) {
     const dxl_theme *t = &ui->theme;
     float w = r.w < 760 ? r.w : 760;
     static const char *const text[] = {
-        "DXLauncher plays your copy of Deus Ex on DXEngine, natively on this computer.",
-        ("It keeps its own copy of the game's settings, and your saves and screenshots, in your home "
-         "folder. The game's folder is never written to."),
+        "DXLauncher plays your copy of Deus Ex on DXEngine, natively on this console.",
+        ("It keeps its own copy of the game's settings, and your saves and screenshots, in its own "
+         "folder beside it, DXLauncher. The game's folder is never written to."),
         "First, where the game is.",
     };
     float content = 0;
@@ -132,7 +132,7 @@ void dxl_page_find(dxl_shell *s, dxl_rect r) {
     const dxl_theme *t = &ui->theme;
     float w = r.w < 900 ? r.w : 900;
     dxl_rect panel = { r.x, r.y + 6, w, r.h - 6 };
-    dxl_rect in = dxl_window(ui, panel, "Deus Ex on this computer");
+    dxl_rect in = dxl_window(ui, panel, "Deus Ex on this console");
     dxl_rect buttons = button_row(&in);
 
     if (s->repoint) {
@@ -148,11 +148,11 @@ void dxl_page_find(dxl_shell *s, dxl_rect r) {
     if (ui->focus_moved || ui->in.pointer_moved || ui->in.pressed || ui->in.activate) s->find_focus = 0;
     if (s->found.count == 0) {
         dxl_paragraph(ui, in, DXL_FONT_BODY,
-                      s->finding ? "Looking for it in Steam's libraries, in Heroic's, GOG's and Lutris' games, in "
-                                   "Bottles and the other Wine prefixes, and on the drives mounted here..."
-                                 : "It is not in the usual places: Steam's libraries, Heroic's, GOG's and Lutris' games, "
-                                   "Bottles and the other Wine prefixes, the drives mounted here. Show DXLauncher the "
-                                   "folder the game is in, the one with System and Maps in it.",
+                      s->finding ? "Looking for it in the Game folder beside DXLauncher, and on the console's "
+                                   "drives: the hard disk, the USB drives, the memory units and the disc..."
+                                 : "It is not in the usual places: the Game folder beside DXLauncher, the console's "
+                                   "drives. Show DXLauncher the folder the game is in, the one with System and Maps "
+                                   "in it.",
                       t->text);
     } else {
         float hint = dxl_paragraph(ui, in, DXL_FONT_SMALL,

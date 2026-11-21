@@ -16,10 +16,10 @@ void dxl_page_about(dxl_shell *s, dxl_rect r) {
     float w = r.w < 900 ? r.w : 900;
     char title[200], buf[1024];
     snprintf(title, sizeof title, "DXLauncher %s", s->version ? s->version : "");
-    static const char intro[] = "The desktop's launcher for Deus Ex on DXEngine, from Port Ex Machina.";
+    static const char intro[] = "The Xbox 360's launcher for Deus Ex on DXEngine, from Port Ex Machina.";
     static const char credits[] =
-        "Made with SDL3 and SDL3_ttf (the zlib licence), libxmp-lite (the MIT licence) and FreeType (its own "
-        "licence); its type is "
+        "Made with SDL3, SDL-xenon's, and SDL3_ttf (the zlib licence), libxmp-lite (the MIT licence) and FreeType "
+        "(its own licence), built by xsdk (the MIT licence) on newlib's C library (its own licences); its type is "
         "Barlow Semi Condensed, Share Tech Mono and Noto Sans (the SIL Open Font License 1.1). The pad's "
         "DXController is dsgls's mod, the author's build of v1.6.1 unchanged (the GNU GPL, version 3 or later; "
         "its source at github.com/dsgls/DXController, tag v1.6.1). "

@@ -1,15 +1,19 @@
 # DXLauncher
 
-DXLauncher is the desktop's launcher for Deus Ex: an app of its own,
-outside the game's folder, that finds the game, keeps the player's settings
-and saves in a profile, and starts
-[DXEngine](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/ENGINE.md)
-and stays with it. Two programs: `deusex-launcher`, the launcher, and
-`dxl-cli`, the same with no window, for scripts and for looking. C11, its
-core with no SDL; the desktop Linux branches', linux-x86_64's and
-linux-aarch64's, whose launcher commits each come over to the other by a
-cherry-pick, so this file is the same on both
-([the branches](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/PORTING.md#the-branches)).
+DXLauncher is the Xbox 360's launcher for Deus Ex: a title of its own,
+`DXLauncher.xex`, outside the game's folder, that finds the game, keeps the
+player's settings and saves in a profile, and hands the game over to
+[DXEngine](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/ENGINE.md)'s
+title, which hands it back as it ends
+([the game and the launcher](#the-game-and-the-launcher)). On the console it
+is the launcher alone; the host's build, which the tests run, makes
+`deusex-launcher` and `dxl-cli`, the same with no window, as linux-x86_64's
+does. C11, its core with no SDL; the `xbox360` branch, begun from
+linux-x86_64's and tailored to the console, the Smart Pro's tailoring
+cherry-picked, a launcher commit of another branch coming over by a
+cherry-pick alone, the console's own platform code in `src/platform/xbox360`
+([the branches](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/PORTING.md#the-branches),
+[the port](../ports/xbox360/README.md)).
 It keeps part of the original, which `main` recreates
 ([what it changes](#what-it-changes-from-the-original)).
 
@@ -23,20 +27,22 @@ Screenshots, Multiplayer, Recovery, the log, About
 Nothing is written to the game's folder, but for an ini a line's `INI=` or
 `USERINI=` names, the original's words: that one, from `System`, its
 folders and name found in any case, the engine and the launcher read and
-write. The launcher's files are in the
+write. The launcher's files are in its own folder beside its title,
+`game:/DXLauncher`, its four each a folder there
+(`src/platform/xbox360/folders.c`); the host's build keeps them in the
 home's XDG folders, each with a `dxlauncher` folder in it
-(`src/core/xdg.h`); `DXL_HOME=<dir>` puts all four under one folder, a
+(`src/core/xdg.h`), `DXL_HOME=<dir>` putting all four under one folder, a
 scratch home, a relative one taken from the working folder:
 
 | Folder | What is in it |
 |---|---|
-| `$XDG_CONFIG_HOME/dxlauncher/` (`~/.config`) | `launcher.ini`: the active profile (`[Launcher] Profile`), the engine chosen (`Engine`) and the launcher's own settings (`ReducedMotion`, `ReturnAfterPlaying`, `MusicVolume`, `SoundVolume`: [Settings](#settings)), each install met (`[Install.<id>]` `Path`, `Version`, `SHA1`) |
-| `$XDG_CONFIG_HOME/dxlauncher/profiles/<id>/` | `profile.ini` (`[Profile]` `Name`, `Install`, `Mod`: [Mods](#mods), `EngineArgs`, `Favourites`: [Multiplayer](#multiplayer); `DXController`, `DXControllerProblem`, `[DXController.Undo]`, `[DXController.Input]`: [DXController](#dxcontroller)); `DeusEx.ini` and `User.ini`, the engine's `--ini` and `--userini`; the `engine` folder, its `--userdir`: `Settings.json` (its renderer, how it draws, the controller's settings), a class's own config files, the engine's log |
-| `$XDG_DATA_HOME/dxlauncher/` (`~/.local/share`) | `gamecontrollerdb.txt`: the controllers the launcher has mapped, in SDL's words ([the controller](#the-controller)); `mods`, the launcher's mods folder ([Mods](#mods)); `dxcontroller`, the changed `DeusEx.u` DXController plays with ([DXController](#dxcontroller)) |
-| `$XDG_DATA_HOME/dxlauncher/profiles/<id>/` | `Save`, the inis' `SavePath`; `Screenshots`, the engine's shots (the `engine` folder's `Screenshots` is a link to it; on a filesystem with no links, exFAT or FAT, that folder is the shots folder itself) |
-| `$XDG_STATE_HOME/dxlauncher/` (`~/.local/state`) | `launcher.log`, each start's (a start beside a running launcher appends to it); in `profiles/<id>/`, each profile's `Running.ini`, `LastRun.ini`, and in its `logs` the engine's output, `last-run.log` and `previous-run.log` (a `last-run.log` that cannot be moved there, held open by another program, is emptied for the run, with a warning in `launcher.log`) |
-| `$XDG_CACHE_HOME/dxlauncher/profiles/<id>/Cache/` (`~/.cache`) | the inis' `CachePath`: a net game's downloads |
-| `$XDG_RUNTIME_DIR` (else `/tmp/deusex-launcher-<uid>`, made 0700) | `deusex-launcher.<hash>.lock`, a lock on which every launcher of a home marks itself running, and each client's `deusex-launcher.<hash>.<pid>.<n>.sock`, a channel a second start hands its command line over, the newest's first, removed as it ends |
+| `game:/DXLauncher/config/` (the host's `$XDG_CONFIG_HOME/dxlauncher/`) | `launcher.ini`: the active profile (`[Launcher] Profile`), the engine chosen (`Engine`) and the launcher's own settings (`ReducedMotion`, `ReturnAfterPlaying`, `MusicVolume`, `SoundVolume`: [Settings](#settings)), each install met (`[Install.<id>]` `Path`, `Version`, `SHA1`) |
+| `config/profiles/<id>/` | `profile.ini` (`[Profile]` `Name`, `Install`, `Mod`: [Mods](#mods), `EngineArgs`, `Favourites`: [Multiplayer](#multiplayer); `DXController`, `DXControllerProblem`, `[DXController.Undo]`, `[DXController.Input]`: [DXController](#dxcontroller)); `DeusEx.ini` and `User.ini`, the engine's `--ini` and `--userini`; the `engine` folder, its `--userdir`: `Settings.json` (its renderer, how it draws, the controller's settings), a class's own config files, the engine's log |
+| `game:/DXLauncher/data/` (`$XDG_DATA_HOME/dxlauncher/`) | `gamecontrollerdb.txt`: the controllers the launcher has mapped, in SDL's words ([the controller](#the-controller)); `mods`, the launcher's mods folder ([Mods](#mods)); `dxcontroller`, the changed `DeusEx.u` DXController plays with ([DXController](#dxcontroller)) |
+| `data/profiles/<id>/` | `Save`, the inis' `SavePath`; `Screenshots`, the engine's shots where the `engine` folder's `Screenshots` can be a link to it: FATX keeps no links, so on the console that folder is the shots folder itself |
+| `game:/DXLauncher/state/` (`$XDG_STATE_HOME/dxlauncher/`) | `launcher.log`, each start's (a start beside a running launcher appends to it); in `profiles/<id>/`, each profile's `Running.ini`, `LastRun.ini`, and in its `logs` the engine's output, `last-run.log` and `previous-run.log` (a `last-run.log` that cannot be moved there, held open by another program, is emptied for the run, with a warning in `launcher.log`) |
+| `game:/DXLauncher/cache/profiles/<id>/Cache/` (`$XDG_CACHE_HOME/dxlauncher/...`) | the inis' `CachePath`: a net game's downloads |
+| `game:/DXLauncher/state/handover.ini` | the note of a game handed over, its profile, its log and its start, which the launcher's next start reads with the engine's hand-back ([the game and the launcher](#the-game-and-the-launcher)); no lock or channel of a running launcher, the console running one title at a time (the host's build keeps linux-x86_64's in `$XDG_RUNTIME_DIR`) |
 
 A profile's inis keep `[Core.System]`'s `Paths` as the game has them: the
 engine resolves them against the game's `System` folder. A mod's profile
@@ -114,28 +120,17 @@ engine's defaults or one of [Graphics'](#settings) presets, and with a
 controller connected its [layout](#the-controller), Modern over the game's
 own three buttons or none, else the controls as imported, a layout of the
 player's (`src/app/session.c`). The game lists what the finder finds
-(`src/core/finder.c`, its places in `src/core/finder_places.c`), in a
-worker of the window's, each folder once and checked, as it is found: the
-folder `--game=<dir>` names, the installs `launcher.ini` lists; the
-libraries Steam's `libraryfolders.vdf` lists,
-the game where its `appmanifest_6910.acf` puts it, as Steam's distro
-package, its Flatpak and its Snap keep them; Heroic's GOG games, the
-`installed.json` of its `gog_store`, and each folder in `~/Games/Heroic`;
-each folder in `~/GOG Games` and `~/Games`; what each of Lutris' games runs,
-a program named from its folder in the folder Lutris' `pga.db` has the
-game in (read with SQLite, opened read only), and its Wine prefix;
-Bottles' bottles and the other Wine prefixes,
-`$WINEPREFIX`, `~/.wine`, winetricks', those in `~/Games` and Heroic's;
-the drives `/proc/self/mountinfo` has mounted in `/run/media`, `/media`
-and `/mnt`, however deep, but a network file system's or an automount
-point's (NFS, SMB, SSHFS, autofs and the like), which a walk would wake or
-wait on, each once, at its top and two folders down. In
-a prefix's `drive_c`, and on a drive, it looks where
-Windows' installers put the game: `DeusEx`, the CD's folder; each folder
-in `GOG Games`, GOG Galaxy's `Games` and `Games`; Steam's library. A
-Windows Steam in a prefix gives its libraries too, its list's Windows
-paths (`D:\SteamLibrary`) taken where the prefix's `dosdevices` lead, in
-any letter case; a network path (`\\server\share`) is passed over.
+(`src/core/finder.c`, its places on the console in
+`src/core/finder_places_xbox360.c`), in a worker of the window's, each
+folder once and checked, as it is found: the folder `--game=<dir>` names,
+the installs `launcher.ini` lists; the Game folder beside DXLauncher's
+title, `game:/Game`, where Port Ex Machina's deploy copies the game; then
+each drive xsdk names that holds something -- the hard disk's data
+partition, the USB drives, the memory units, the disc -- at its top and a
+folder down, as a Windows drive's installers put it. No store installs Deus
+Ex there, and no folder is walked down blindly. The host's build looks in
+linux-x86_64's places (`src/core/finder_places.c`): Steam's, Heroic's,
+GOG's, Lutris', the Wine prefixes and the mounted drives.
 Another is shown by the launcher's folder browser, which a pad works. The
 browser reads each folder in a worker of
 the window's, saying it reads until it is done, so a network mount that
@@ -926,8 +921,36 @@ on, those variables at their defaults. A save names nothing of `DXController.u`.
 
 ## The game and the launcher
 
-The engine is the launcher's child, started by its words, with no shell
-between them (`src/core/engine_args.c`, `src/platform/posix/process.c`):
+**On the console** one title runs at a time, so the game is no child of
+the launcher's: the launcher's title hands it over to the engine's,
+`DXEngine.xex` beside it, with `xsdk_launch`, and ends there
+(`src/platform/xbox360/process.c`). Its words below go as the title's
+launch data, one a line -- at most 1,020 bytes, which a profile's words
+fit -- the environment's changes as `--env=NAME=VALUE` words, which the
+engine sets itself, and last `--return-to=game:/DXLauncher.xex`. As it
+hands over, the launcher writes a note of the profile, the game's log and
+its start, `game:/DXLauncher/state/handover.ini`, and `Running.ini` stays
+as a running game's. The engine keeps what it would say on the line
+(`hello`, `ready`, `relaunch <line>`) and, as it ends, starts the
+launcher's title again with those lines and `status <code>` as its launch
+data, the hand-back. The launcher's next start reads the two
+(`DXL_HANDBACK`, `src/app/run.c`): the engine's log, its title's own
+`game:/DXEngine.log` (`DXL_GAME_LOG`), copied into the profile's
+`last-run.log`, the note removed, and the game's end recorded from the
+hand-back as a desktop's wait on the game records it -- `LastRun.ini`,
+`Running.ini` removed after a clean end -- then Home again by default
+(Back here after playing). A game that never hands back, a crash or the
+console turned off, leaves `Running.ini`, and the next start's Recovery
+shows that log. No second start can hand a line over, and nothing is
+stopped or killed from the launcher, which is not running. The engine's
+`--version` is its build's `DXEngine.version` beside it, read in its place.
+The launcher's own words come from `DXLauncher.args` beside it, one a line,
+`--env=` among them (`DXL_ARGS_FILE`, `src/main.c`), as the engine's from
+its `DXEngine.args`.
+
+The host's build, and the desktop's, start the engine as the launcher's
+child, by its words, with no shell between them
+(`src/core/engine_args.c`, `src/platform/posix/process.c`):
 
 ```
 <app>/DXEngine --no-launcher <game> --ini=<profile>/DeusEx.ini

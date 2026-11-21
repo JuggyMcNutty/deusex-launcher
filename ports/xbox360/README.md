@@ -15,8 +15,10 @@ starts. Liberty Island draws at 9.3 frames a second, the CPU's 91 ms of each fra
 limit; a save made there loads on the PC and the PC's there. DXLauncher's title starts there, its
 first-run page on the TV at 720p, makes a profile of `game:/Game` and plays it: it hands the game
 over to the engine's title, which hands back as it ends, and the launcher's next start records the
-game's end as its wait on the game does on a desktop. Its pages are still the desktop's, not yet
-cut to the console; no pad has been tried and no sound listened to ([Verified](#verified)).
+game's end as its wait on the game does on a desktop. Its pages are the console's: the big screen
+alone, the pad's hints from the first frame, no desktop, deleting for good, the game full screen,
+and settings cut to what the console can use. No pad has been tried and no sound listened to
+([Verified](#verified)).
 
 ## Build and run
 
@@ -76,13 +78,23 @@ engine's heartbeat, where `net_log.txt` beside the title names the PC ([Gotchas]
 
 ## What differs from linux-x86_64
 
-The branch is linux-x86_64's launcher, with this port in place of linux-x86_64's:
+The branch is linux-x86_64's launcher, with this port in place of linux-x86_64's and the
+console's tailoring, the Smart Pro's own cherry-picked where it fits the console too, each a
+commit of its own. The shared files each one touches are where a cherry-pick from linux-x86_64
+may meet them:
 
 | Edit | Its own files | Shared files touched |
 |---|---|---|
 | The port: xsdk's toolchain, the engine alone, its window by an SDL3 video driver of the port's own, its words in `packaging/DXEngine.args`, the console reached over xbdm | `ports/xbox360/*` | `CMakePresets.json` (the host preset native); `ports/linux-x86_64/` down to its `port.cmake`, the host build |
 | DXLauncher a title of its own: the console's platform code where POSIX's will not do -- a drive as a path's root, no links, its files in `game:/DXLauncher`, one title at a time (no second launcher, no child program: the game handed over by `xsdk_launch`, the engine's `--version` its `DXEngine.version`), the GPU named, no trash and no app menu -- the finder's places the console's drives, SQLite without an operating-system layer, SDL-xenon prebuilt | `src/platform/xbox360/*`, `src/core/finder_places_xbox360.c`, `cmake/sqlite_no_os.c` | `CMakeLists.txt` (a port's `DXL_OS`, a platform file it has none of POSIX's; a console's title packed by `elf2xex`); `CMakePresets.json` (`xbox360`); `cmake/deps.cmake` (a port's prebuilt SDL3 and system libraries); `cmake/sqlite.cmake` (no operating-system layer); `src/platform/fs.h` (a port's program suffix, `.xex`) |
 | The game's end the next start's (`DXL_HANDBACK`): a note of the profile, the game's log and its start written as the game is handed over; the hand-back the engine's title gives the launcher's as its launch data (its kept lines and `status <code>`), the run's end recorded from both and taken as a game's end, Home again after a clean one; the engine's own log (`DXL_GAME_LOG`) kept as the game's at the next start, a hand-back or none, for Recovery; the title's words from `DXLauncher.args` beside it, `--env=` among them (`DXL_ARGS_FILE`) | -- | `src/app/run.c` (the note, the hand-back, the end recorded apart from the play; Home after a clean end by default); `src/platform/process.h` (`dxl_game_handback`); `src/main.c` (the words file) |
+| The big screen alone, the pad's hints from the first frame; no switch, offer, F11, launcher's size or window sizing | | `src/screens/window.c` (no launcher size or `[Window]` read, no fit to a desktop's work area), `src/app/session.h`, `src/ui/kit.{c,h}` (no F11, no fit scale), `src/screens/{shell,settings}.c` and `shell.h` (no offer, no `dxl_shell_big`), `src/core/settings_table.c` (Big screen and the launcher's size gone), `tools/shots.c` (no offer's scene); `src/core/bigscreen.{c,h}` and `test_bigscreen` gone, with `--big-screen` (`src/main.c`, `src/app/run.{c,h}`, `tests/test_play.c`), the UI scripts' `big` (`src/screens/uiscript.{c,h}`), `CMakeLists.txt`, `tests/CMakeLists.txt`; the `big_screen*` UI scripts gone; `tests/test_ui_{scripts,text}.c` |
+| No desktop: no app menu, `xdg-open` or folder dialog, Home's The mod's folder... the launcher's browser at once | | `src/platform/desktop.h`, `src/platform/posix/desktop.c`, `test_desktop` and the `.desktop.in` gone; `src/main.c`, `src/screens/{window,about,log,shots,mods,firstrun,home,shell}.c`, `shell.h`, `window.h`, `src/platform/process.h`, `src/platform/posix/process.c`, `src/ui/icon.{c,h}` (no `dxl_icon_save`), `CMakeLists.txt`; `tests/test_{process,shell_choose}.c` |
+| Deleting for good, after the page's confirm, a profile's settings last: no trash to put back from | `src/platform/delete.h`, `src/platform/posix/delete.c`, `src/platform/xbox360/delete.c`, `tests/test_delete.c` | `src/platform/trash.h`, `src/platform/posix/trash.c` and `test_trash` gone; `src/app/session.{c,h}`, `src/screens/{shots,saves,profiles}.c`, `shell.h`, `CMakeLists.txt`; the `profiles`, `saves_delete` and `shots` UI scripts and their checks in `tests/test_ui_scripts.c`, `tests/test_shell_profiles.c` |
+| The game full screen alone: no Full screen, Full screen size, window size or `-defaultres` row, every run full screen whatever the profile's ini says, the next run on the software renderer with `-nohard` alone | | `src/core/settings_table.c`, `src/core/settings.h`, `src/screens/recovery.c`, `src/app/run.c` (`commit`), `docs/LAUNCHER.md`; `tests/test_settings.c`, `tests/test_ui_scripts.c`, the `recovery` and `settings_roundtrip` UI scripts |
+| `dxl-shots` at the console's one size, 1280x720 on the big screen | | `tools/shots.c`, `tests/CMakeLists.txt` |
+| The settings cut to what the console can use: no Keyboard & mouse page, vertical sync, HDR, GPU, pad switch, next run without the pad or launcher's renderer; Vulkan and Software the renderers; the probe answered in-process; anti-aliasing Off by default | `src/platform/xbox360/process.c` (`--probe --ini`) | `src/core/settings_table.c` (the rows, the presets), `src/screens/{settings,recovery}.c`, `shell.h` (the key rows' capture gone), `data/renderers.ini`, `data/engine-settings.json.default`, `tools/shots.c` (no keys scene), `docs/LAUNCHER.md`; `tests/test_{settings,renderers,ui_scripts}.c`, the `settings_roundtrip` UI script |
+| The console's words: Welcome, the finder's places and About | | `src/screens/{firstrun,about}.c`, `docs/LAUNCHER.md` (the opening, the folders, the finder's places, the game handed over) |
 
 ## The device, as measured
 
