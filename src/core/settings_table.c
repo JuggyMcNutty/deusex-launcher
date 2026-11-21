@@ -94,6 +94,15 @@ static const dxl_set_choice hud_themes[] = {
     THEME("Violet"), { NULL, NULL, NULL },
 };
 
+/* Home after a clean game: on the console by default, whose engine's title
+ * starts the launcher's again as it ends (DXL_HANDBACK, app/run.c's
+ * RETURN_AFTER_PLAYING); off on the host's build, as the desktop's. */
+#ifdef DXL_HANDBACK
+#define RETURN_DEF "1"
+#else
+#define RETURN_DEF "0"
+#endif
+
 const dxl_setting dxl_settings_table[] = {
     /* ---- Display ---------------------------------------------------------- */
     { .id = "display.brightness", .page = "Display", .label = "Brightness",
@@ -338,8 +347,8 @@ const dxl_setting dxl_settings_table[] = {
       .help = "Pages come up at once, and the focus brackets jump instead of gliding.",
       .kind = DXL_SET_BOOL, .def = "0", .at = { LAUNCHER("ReducedMotion", DXL_CODEC_BOOL) } },
     { .id = "launcher.return", .page = "Launcher", .label = "Back here after playing",
-      .help = "After a game that ended cleanly, the launcher's Home again, not the desktop.",
-      .kind = DXL_SET_BOOL, .def = "0", .at = { LAUNCHER("ReturnAfterPlaying", DXL_CODEC_BOOL) } },
+      .help = "After a game that ended cleanly, the launcher's Home again; off, the console's dashboard.",
+      .kind = DXL_SET_BOOL, .def = RETURN_DEF, .at = { LAUNCHER("ReturnAfterPlaying", DXL_CODEC_BOOL) } },
     { .id = "next.nosound", .page = "Launcher", .label = "Next run: no sound",
       .help = "The next run alone with no sound device (-nosound); the sound settings stay as they are.",
       .kind = DXL_SET_BOOL, .def = "0", .at = { NEXT("-nosound") }, .flags = DXL_SET_ADVANCED },
