@@ -7,10 +7,11 @@ reverse engineering. DXLauncher is not built for the console: the engine comes f
 
 ## Status
 
-The engine runs on the console as a dedicated server: Liberty Island loads and its scripts run as
-on the desktop ([Verified](#verified)), the server's screen on the TV. The game does not play
-there: the engine opens no window, SDL-xenon having no video driver, and draws no picture. Its port
-is DXEngine's `xbox360` branch.
+The engine runs on the console, its port DXEngine's `xbox360` branch. As a dedicated server,
+Liberty Island loads and its scripts run as on the desktop, the server's screen on the TV. As the
+game, the intro plays on the TV at 720p, drawn by the Vulkan device on vulkan4xenon as on the
+desktop, or by the software device, and the sound device starts. No level but the intro's has been
+drawn there yet, no pad tried and no sound listened to ([Verified](#verified)).
 
 ## Build and run
 
@@ -33,7 +34,10 @@ scripts/dx.sh run    xbox360          # start the engine there, its log here unt
   `texinfo`, `gmp`, `mpfr` and `libmpc`;
 - [SDL-xenon](https://github.com/xenosworks/SDL-xenon), SDL 3.4.10 for xsdk, and
   [vulkan4xenon](https://github.com/xenosworks/vulkan4xenon), a Vulkan 1.0 subset on xsdk's
-  GPU layer, both built static into `deps/prefix/xbox360`.
+  GPU layer, both built static into `deps/prefix/xbox360`. SDL-xenon has no video driver: the
+  port's own, [`sdl3/SDL_xenonvideo.c`](sdl3/SDL_xenonvideo.c), is built into it as SDL's private
+  driver, one window the console's 1280x720 screen, SDL's framebuffer shown through xsdk's present
+  and Vulkan's surface made by vulkan4xenon's `VK_KHR_display`.
 
 [`toolchain.cmake`](toolchain.cmake) is
 [xsdk's own toolchain file](https://github.com/xenosworks/xsdk/blob/9e6de98f6b5d737bce0fecd2864edae94bdd2637/cmake/xsdk.cmake),
@@ -61,7 +65,7 @@ a pad's Back stopping it.
 **Access.** xbdm on TCP 730 at `DEVICE` (`192.168.1.118`), with no password. Override with
 `DEVICE` and `DEVICE_APPDIR`. [`tools/xbdm.py`](tools/xbdm.py) is the client every step goes
 through, and a tool of its own: `info`, `ls`, `get`, `put`, `mkdir`, `rm`, `sync`, `launch`,
-`running`, `wait` and `tail` (its header says how).
+`running`, `wait`, `tail` and `shot` (its header says how).
 
 ## What differs from linux-x86_64
 
@@ -69,7 +73,7 @@ The branch is linux-x86_64's launcher, with this port in place of linux-x86_64's
 
 | Edit | Its own files | Shared files touched |
 |---|---|---|
-| The port: xsdk's toolchain, the engine alone, its words in `packaging/DXEngine.args`, the console reached over xbdm | `ports/xbox360/*` | `CMakePresets.json` (the host preset native); `ports/linux-x86_64/` down to its `port.cmake`, the host build |
+| The port: xsdk's toolchain, the engine alone, its window by an SDL3 video driver of the port's own, its words in `packaging/DXEngine.args`, the console reached over xbdm | `ports/xbox360/*` | `CMakePresets.json` (the host preset native); `ports/linux-x86_64/` down to its `port.cmake`, the host build |
 
 ## The device, as measured
 
@@ -91,6 +95,8 @@ Read over xbdm (`tools/xbdm.py info`) on the owner's console:
 | `tools/xbdm.py` on the console | `sync` twice (the second sends nothing), a changed file sent with its previous copy kept, `get`, `rm -r`; `launch`, `tail --while` until the title ended; `shot` of the dashboard, its colours as on the TV |
 | A dedicated server of Liberty Island for 60 s (`--server`, a timeline's `exit`), on the console and on linux-x86_64 from the same engine tree, an ini without the master servers' uplinks | the same lines from the scripts in the same order, and the same collection of the map's: 47,616 objects to 41,490, 173,359 references, 52 actors and 6,073 other objects freed; the collection 241 ms there against 27 ms on the desktop; exit 0 |
 | The server's screen | the display opened at 1280x720, scaled to the 1080p output (the title's log) |
+| The intro on the Vulkan device (`Settings.json`'s `Type` `Vulkan`), 50 s, a shot at 40 s and 46 s | every shader compiled on the console by xost; the DX logo as linux-x86_64 draws it, in the engine's shots and in xbdm's screenshot of the same run, each shot read back twice alike; the sound device started; exit 0 |
+| The intro on the software device (`Type` `Bitmap`), the same run | its six threads; Ion Storm's logo as linux-x86_64 draws it, still showing at 46 s, where the Vulkan device had reached the DX logo; exit 0 |
 
 ## Gotchas
 
@@ -100,6 +106,7 @@ Read over xbdm (`tools/xbdm.py info`) on the owner's console:
 - **A stack overflow hangs the console** until it is restarted, and a title has no fault
   handler: a crash ends it within seconds, the dashboard back, its log stopped where it was.
 - **The title's log** is beside its `.xex`, named after it, and can be read while it runs.
-- **xbdm's screenshot is the kernel's front buffer**: a title that presents its own, as xsdk's
-  720p frames are, comes out at the kernel's 640x480, torn. The engine's frames come from its own
-  `shot`.
+- **xbdm's screenshot is the kernel's front buffer**: the Vulkan device's frames, which
+  vulkan4xenon's swapchain presents there, come out whole at 1280x720; what xsdk's own present
+  shows, the software device's frames and the server's screen, never reaches it, and xbdm reads
+  the kernel's buffer at 640x480, black or torn. The engine's own `shot` takes either device's.

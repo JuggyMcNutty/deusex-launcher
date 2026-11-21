@@ -17,7 +17,7 @@ The port's deploy, run and log steps go through it (port.sh); it needs nothing b
     xbdm.py [--host H] tail <file> [--while <xex>] [--from-start]
                                                   print a log's new lines while the title runs
     xbdm.py [--host H] shot <png>                 the kernel's front buffer, untiled: the dashboard,
-                                                  not a title's own (xsdk's 720p frames)
+                                                  a Vulkan title's frames, not xsdk's own present's
 
 Paths on the console are xbdm's: a drive as it names it (Hdd:, Usb0:, ...) and backslashes;
 slashes are taken too. The host is $DEVICE unless --host names one.
@@ -365,9 +365,10 @@ def write_png(path, width, height, rows):
 def cmd_shot(x, a):
     """The front buffer xbdm hands over: tiled 32-bit texels, each B, G, R, A
     as memory holds them (the parameters' format k_8_8_8_8), untiled into a
-    PNG of the frame's size. It is the kernel's front buffer as xbdm knows
-    it: a title that presents its own (xsdk's 720p frames) is read at the
-    kernel's 640x480, torn; the engine's own shot takes its frames."""
+    PNG of the frame's size. It is the kernel's front buffer: vulkan4xenon's
+    swapchain presents there, at 1280x720; xsdk's own present (the software
+    device's frames, the server's screen) does not, and the kernel's 640x480
+    buffer is read, black or torn. The engine's own shot takes either."""
     status, _ = x.command("screenshot")
     if not status.startswith("203"):
         raise XbdmError(f"screenshot: {status}")
