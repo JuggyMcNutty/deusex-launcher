@@ -9,9 +9,10 @@ reverse engineering. DXLauncher is not built for the console: the engine comes f
 
 The engine runs on the console, its port DXEngine's `xbox360` branch. As a dedicated server,
 Liberty Island loads and its scripts run as on the desktop, the server's screen on the TV. As the
-game, the intro plays on the TV at 720p, drawn by the Vulkan device on vulkan4xenon as on the
-desktop, or by the software device, and the sound device starts. No level but the intro's has been
-drawn there yet, no pad tried and no sound listened to ([Verified](#verified)).
+game, the intro and Liberty Island play on the TV at 720p, drawn by the Vulkan device on
+vulkan4xenon as on the desktop, its HUD too, or by the software device, and the sound device
+starts. Liberty Island draws at 8.5 frames a second, the CPU's 99 ms of each frame's drawing the
+limit; no pad has been tried and no sound listened to ([Verified](#verified)).
 
 ## Build and run
 
@@ -66,6 +67,8 @@ a pad's Back stopping it.
 `DEVICE` and `DEVICE_APPDIR`. [`tools/xbdm.py`](tools/xbdm.py) is the client every step goes
 through, and a tool of its own: `info`, `ls`, `get`, `put`, `mkdir`, `rm`, `sync`, `launch`,
 `running`, `wait`, `tail` and `shot` (its header says how).
+[`tools/netlog.py`](tools/netlog.py) is the PC's end of the title's log over UDP and of the
+engine's heartbeat, where `net_log.txt` beside the title names the PC ([Gotchas](#gotchas)).
 
 ## What differs from linux-x86_64
 
@@ -97,6 +100,7 @@ Read over xbdm (`tools/xbdm.py info`) on the owner's console:
 | The server's screen | the display opened at 1280x720, scaled to the 1080p output (the title's log) |
 | The intro on the Vulkan device (`Settings.json`'s `Type` `Vulkan`), 50 s, a shot at 40 s and 46 s | every shader compiled on the console by xost; the DX logo as linux-x86_64 draws it, in the engine's shots and in xbdm's screenshot of the same run, each shot read back twice alike; the sound device started; exit 0 |
 | The intro on the software device (`Type` `Bitmap`), the same run | its six threads; Ion Storm's logo as linux-x86_64 draws it, still showing at 46 s, where the Vulkan device had reached the DX logo; exit 0 |
+| Liberty Island on the Vulkan device, 90 s, shots at 70 s and 85 s, `stat fps` between | the dock, the statue and the skyline as linux-x86_64 draws them, the HUD too; 8.5 frames a second, 117 ms a frame, 99 ms of it the drawing (the engine's `stat fps`); the title at 343.9 MB after the map's collection; exit 0 |
 
 ## Gotchas
 
@@ -105,6 +109,17 @@ Read over xbdm (`tools/xbdm.py info`) on the owner's console:
 - **FATX takes names of 42 characters at most**; `tools/xbdm.py sync` refuses a longer one.
 - **A stack overflow hangs the console** until it is restarted, and a title has no fault
   handler: a crash ends it within seconds, the dashboard back, its log stopped where it was.
+- **A 64-bit store into the GPU's write-combined memory at an address not 8-byte aligned hangs
+  the whole console**, xbdm and the network with it, the vulkan4xenon logo left on the TV. GCC
+  makes such stores of two 32-bit ones wherever it knows a word's alignment alone, so the engine
+  is built with `-mstrict-align` (DXEngine's `docs/ENGINE.md`): without it, Liberty Island hung
+  at its HUD's first tile, whose vertices' zeros were stored so.
+- **A hang that takes the console leaves no log on its disk**: its file's last lines never
+  reach it. `net_log.txt` beside the title (`<PC address> 7371`) sends each line over UDP as it
+  is written, and the engine's trace (a word `--env=DXE_VK_TRACE=1` or `2` in `DXEngine.args`)
+  logs each step of the Vulkan device's frames, with a heartbeat on the next port:
+  `tools/netlog.py` on the PC keeps both, timed, so the last steps before the console stopped,
+  and whether it was the console or the engine that stopped, are there.
 - **The title's log** is beside its `.xex`, named after it, and can be read while it runs.
 - **xbdm's screenshot is the kernel's front buffer**: the Vulkan device's frames, which
   vulkan4xenon's swapchain presents there, come out whole at 1280x720; what xsdk's own present
