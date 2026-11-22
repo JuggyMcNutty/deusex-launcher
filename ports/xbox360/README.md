@@ -107,8 +107,8 @@ The engine's own `DXEngine.args` is the run's while it runs and put back after; 
 back what a run that never finished left -- the console's saves, what it put there, the engine's
 words -- and takes the runs' folder away. The engine is launched once, after the dashboard has
 run some 45 s, and a title not running 90 s after stops the run: a launch some 30 s after a run's
-end has now and then started no title, the console freezing once and restarting once instead,
-before any of the engine's code ran, and why is not known ([Gotchas](#gotchas)). The console is
+end has now and then started no title, and the console now and then freezes as its dashboard
+comes back, why not known ([Gotchas](#gotchas)). The console is
 asked little while its dashboard comes back, every 5 s, and a run's results are fetched once it
 has settled again. Each launch's outcome, and a dashboard that never settles, is a line of
 `build/dxcap/runs/x360-launches.txt`. The log, the shots, the inis as the
@@ -241,11 +241,13 @@ title runs slower while it is sampled; the shot comes 5 s after, at its own rate
 - **The output must be progressive**, 720p or 1080p over HDMI or component: on a 480i or 1080i
   output, vulkan4xenon's swapchain fails.
 - **FATX takes names of 42 characters at most**; `tools/xbdm.py sync` refuses a longer one.
-- **A launch over xbdm now and then starts no title.** Of some fifteen made 20 to 30 s after a
-  run's engine ended, three did not start it: once the console froze until it was restarted,
-  once the dashboard stayed, once the console restarted itself; none of the engine's code had
-  run (its log has no line of them). Why is not known. `tools/consolecap.sh` launches once, after
-  the dashboard has run 45 s, and stops where no title comes.
+- **The console now and then freezes between titles**, until it is restarted by hand: as its
+  dashboard comes back after a title's clean end, or at a launch over xbdm made 20 to 30 s
+  after one, which then starts no title (the console frozen or restarted, or the dashboard
+  staying), none of the engine's code having run. Why is not known
+  ([X.19](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md#x-the-harness-the-scripts-and-ci)).
+  `tools/consolecap.sh` launches once, after the dashboard has run 45 s, asks the console every
+  5 s while its dashboard comes back, and stops where it does not answer.
 - **A stack overflow hangs the console** until it is restarted, and a title has no fault
   handler: a crash ends it within seconds, the dashboard back, its log stopped where it was.
 - **A 64-bit store into the GPU's write-combined memory at an address not 8-byte aligned hangs
