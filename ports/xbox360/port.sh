@@ -188,8 +188,12 @@ port_profile() {
     [ -f "$elf" ] || die "no $elf: scripts/dx.sh build xbox360"
     dx_xsdk_paths "$XSDK_COMMIT"
     mkdir -p "$out"
-    printf 'start 60 stat fps\nstart %d shot\nstart %d exit\n' $((60 + secs + 5)) $((60 + secs + 8)) \
-        > "$out/$label-timeline.txt"
+    # The player takes no damage (Pawn's ReducedDamageType), set on the class
+    # before a player is made and again once the map is in: a map whose
+    # enemies kill him in the first minute (Area 51's sniper) would otherwise
+    # be profiled at its death and the menu after
+    printf 'start 5 set DeusExPlayer ReducedDamageType All\nstart 45 set DeusExPlayer ReducedDamageType All\nstart 60 stat fps\nstart %d shot\nstart %d exit\n' \
+        $((60 + secs + 5)) $((60 + secs + 8)) > "$out/$label-timeline.txt"
     printf '%s\n' --no-launcher '--timeline=game:\profile.txt' "--ini=$prof\\DeusEx.ini" \
         "--userini=$prof\\User.ini" "--userdir=$prof\\engine" "--url=$map" 'game:\Game' > "$out/$label-DXEngine.args"
     x360_xbdm get "$DEVICE_APPDIR\\DXEngine.args" "$out/$label-DXEngine.args.before" >/dev/null

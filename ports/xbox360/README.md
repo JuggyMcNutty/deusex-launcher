@@ -226,7 +226,7 @@ within a run's noise).
 
 `scripts/dx.sh profile xbox360 [seconds] [label] [map]` plays the map, Liberty Island by default,
 as DXLauncher plays the default profile -- its inis and its engine folder, so its `Settings.json`,
-the launcher's defaults' where it has none yet -- the engine's `stat fps` on from 60 s in. It
+the launcher's defaults' where it has none yet -- the player taking no damage, so that a map's enemies leave it to be profiled, the engine's `stat fps` on from 60 s in. It
 samples the engine's thread for `seconds` (30) from then, takes the engine's shot after and ends
 the title, and brings the samples, their report and the shot to
 `build/xbox360/profile/<label>-*`: the frame rate is the shot's foot, the `stat fps` line. The
