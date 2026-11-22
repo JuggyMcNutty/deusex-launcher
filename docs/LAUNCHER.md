@@ -1339,3 +1339,9 @@ Each open in Port Ex Machina's
 - **LCORE.45**: a mod made of several folders, its packages building on
   another folder's, is not judged for native code of its own before its
   profile is made.
+- **LPORT.25**: pad mappings of the launcher's own reach the engine cut,
+  the first alone, a line break of the environment splitting the launch
+  data's words; a few of them refuse the start, the words too long.
+- **LPORT.26**: the console's `long` is 32 bits: a file's time and a run's
+  end good to 2038, the server browser's clock wrapping after 24.8 days of
+  the console's uptime.
