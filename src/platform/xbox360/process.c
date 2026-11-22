@@ -26,21 +26,48 @@
  * the launch data: one a line */
 extern char **environ;
 
+/* An --env= word of the launch data. A value of lines cannot be one: the
+ * engine takes each line of its launch data for a word (DXEngine's
+ * MainGame.cpp, ConsoleArgs). The pad mappings' (SDL_GAMECONTROLLERCONFIG, a
+ * line a mapping) go to a file instead, which the engine's SDL reads by its
+ * SDL_GAMECONTROLLERCONFIG_FILE, no longer cut at their first line nor past
+ * the launch data's 1,020 bytes; any other such value is refused, as a word
+ * of lines is (bugs.md LPORT.25). */
+static int env_word(const char *e, char *data, size_t size, size_t *used) {
+    static const char pads[] = "SDL_GAMECONTROLLERCONFIG=";
+    char word[sizeof "SDL_GAMECONTROLLERCONFIG_FILE=" + sizeof DXL_ENGINE_PADS];
+    if (strchr(e, '\n')) {
+        if (strncmp(e, pads, sizeof pads - 1)) return -1;
+        char *dir = dxl_path_dirname(DXL_ENGINE_PADS);
+        dxl_path_mkdirs(dir);
+        free(dir);
+        FILE *f = fopen(DXL_ENGINE_PADS, "wb");
+        if (!f) return -1;
+        const char *v = e + sizeof pads - 1;
+        size_t len = strlen(v);
+        int ok = fwrite(v, 1, len, f) == len;
+        if (fclose(f) != 0) ok = 0;
+        if (!ok) return -1;
+        snprintf(word, sizeof word, "SDL_GAMECONTROLLERCONFIG_FILE=%s", DXL_ENGINE_PADS);
+        e = word;
+    }
+    int n = snprintf(data + *used, size - *used, "--env=%s\n", e);
+    if (n < 0 || (size_t)n >= size - *used) return -1;
+    *used += (size_t)n;
+    return 0;
+}
+
 static int launch_data(char *const argv[], char *const env[], char *data, size_t size) {
     size_t used = 0;
     /* The engine's switches this title was given (its DXLauncher.args'
      * --env=, src/main.c), as a desktop's child inherits them */
     for (char **e = environ; e && *e; e++) {
         if (strncmp(*e, "DXE_", 4) && strncmp(*e, "DXCAP_", 6)) continue;
-        int n = snprintf(data + used, size - used, "--env=%s\n", *e);
-        if (n < 0 || (size_t)n >= size - used) return -1;
-        used += (size_t)n;
+        if (env_word(*e, data, size, &used) != 0) return -1;
     }
     for (size_t i = 0; env && env[i]; i++) {
         if (!strchr(env[i], '=')) continue;
-        int n = snprintf(data + used, size - used, "--env=%s\n", env[i]);
-        if (n < 0 || (size_t)n >= size - used) return -1;
-        used += (size_t)n;
+        if (env_word(env[i], data, size, &used) != 0) return -1;
     }
     for (size_t i = 1; argv[i]; i++) {
         if (strchr(argv[i], '\n')) return -1;

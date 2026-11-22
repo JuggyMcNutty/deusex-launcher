@@ -962,7 +962,12 @@ the launcher's: the launcher's title hands it over to the engine's,
 (`src/platform/xbox360/process.c`). Its words below go as the title's
 launch data, one a line -- at most 1,020 bytes, which a profile's words
 fit -- the environment's changes as `--env=NAME=VALUE` words, which the
-engine sets itself, and last `--return-to=game:/DXLauncher.xex`. As it
+engine sets itself, and last `--return-to=game:/DXLauncher.xex`. A value
+of lines no word can carry, the engine taking each line for a word: the pad
+mappings' (`SDL_GAMECONTROLLERCONFIG`, a line a mapping) go to
+`game:/DXLauncher/state/engine-pads.txt`, which the word
+`--env=SDL_GAMECONTROLLERCONFIG_FILE=` names to the engine's SDL
+(`DXL_ENGINE_PADS`), and any other such value refuses the start. As it
 hands over, the launcher writes a note of the profile, the game's log and
 its start, `game:/DXLauncher/state/handover.ini`, and `Running.ini` stays
 as a running game's. The engine keeps what it would say on the line
@@ -1339,6 +1344,3 @@ Each open in Port Ex Machina's
 - **LCORE.45**: a mod made of several folders, its packages building on
   another folder's, is not judged for native code of its own before its
   profile is made.
-- **LPORT.25**: pad mappings of the launcher's own reach the engine cut,
-  the first alone, a line break of the environment splitting the launch
-  data's words; a few of them refuse the start, the words too long.

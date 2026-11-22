@@ -34,6 +34,10 @@ add_compile_definitions(DXL_NAME_MAX=42)
 # end is the next start's, by the note written as the game is handed over and
 # the hand-back the engine's title gives (src/app/run.c, DXL_HANDBACK).
 add_compile_definitions(DXL_HANDBACK="game:/DXLauncher/state/handover.ini")
+# The pad mappings the launcher gives the engine, a line each, which no word of
+# a title's launch data can carry: a file beside the hand-back, named to the
+# engine's SDL by SDL_GAMECONTROLLERCONFIG_FILE (src/platform/xbox360/process.c)
+add_compile_definitions(DXL_ENGINE_PADS="game:/DXLauncher/state/engine-pads.txt")
 # The engine's log, its title's own beside it (xsdk's log), kept where the
 # launcher keeps a game's once the game is over.
 add_compile_definitions(DXL_GAME_LOG="game:/DXEngine.log")
