@@ -11,7 +11,7 @@
 typedef struct {
     char *path;
     char  name[256];
-    long  mtime;       /* seconds since the epoch */
+    long long mtime;   /* seconds since the epoch */
     long long size;    /* bytes */
 } dxl_shot;
 

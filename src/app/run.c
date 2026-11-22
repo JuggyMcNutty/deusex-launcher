@@ -1126,7 +1126,7 @@ static int recorded(dxl_run *r, char *log) {
     dxl_lastrun *last = &r->last;
     memset(last, 0, sizeof *last);
     last->known = 1;
-    last->ended = (long)time(NULL);
+    last->ended = (long long)time(NULL);
     last->status = r->played.started ? r->played.status : 127;
     last->signal = r->played.signal;
     last->ready = r->played.ready;

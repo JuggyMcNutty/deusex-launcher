@@ -62,9 +62,9 @@ static char *app_file(const dxl_dxc_place *w, const char *leaf) {
 static int stock_sha1(const char *path, char hex[41]) {
     static char last_path[1024], last_hex[41];
     static long long last_size = -1;
-    static long last_time = -1;
+    static long long last_time = -1;
     long long size = dxl_path_size(path);
-    long time = dxl_path_mtime(path);
+    long long time = dxl_path_mtime(path);
     if (size >= 0 && size == last_size && time == last_time && !strcmp(path, last_path)) {
         memcpy(hex, last_hex, 41);
         return 0;

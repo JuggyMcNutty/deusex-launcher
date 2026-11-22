@@ -22,7 +22,7 @@
 
 typedef struct {
     int  known;        /* a record was there */
-    long ended;        /* seconds since the epoch */
+    long long ended;   /* seconds since the epoch */
     int  status;       /* the exit code, or 128 + the signal */
     int  signal;       /* what ended it, 0 when it exited (platform/os.h, dxl_end_name) */
     int  ready;        /* the engine said its first map was in */

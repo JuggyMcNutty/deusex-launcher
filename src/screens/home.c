@@ -20,7 +20,7 @@ void dxl_page_home_enter(dxl_shell *s) {
     free(log);
 }
 
-static void when(long t, char *out, size_t size) {
+static void when(long long t, char *out, size_t size) {
     time_t tt = (time_t)t;
     struct tm tm;
     if (!localtime_r(&tt, &tm) || !strftime(out, size, "%e %B %Y, %H:%M", &tm)) snprintf(out, size, "?");

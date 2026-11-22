@@ -22,7 +22,7 @@ int dxl_lastrun_load(dxl_lastrun *r, const char *state_dir) {
     if (!ini) return -1;
     r->known = 1;
     const char *ended = dxl_ini_get(ini, SECTION, "Ended");
-    r->ended = ended ? strtol(ended, NULL, 10) : 0;
+    r->ended = ended ? strtoll(ended, NULL, 10) : 0;
     r->status = dxl_ini_get_int(ini, SECTION, "Status", 0);
     r->signal = dxl_ini_get_int(ini, SECTION, "Signal", 0);
     r->ready = dxl_ini_get_bool(ini, SECTION, "Ready", 0);
@@ -49,7 +49,7 @@ int dxl_lastrun_save(const dxl_lastrun *r, const char *state_dir, dxl_err *err) 
     dxl_ini *ini = dxl_ini_new_utf8();
     dxl_ini_set_eol(ini, "\n");
     char n[32];
-    snprintf(n, sizeof n, "%ld", r->ended);
+    snprintf(n, sizeof n, "%lld", r->ended);
     dxl_ini_set(ini, SECTION, "Ended", n);
     dxl_ini_set_int(ini, SECTION, "Status", r->status);
     dxl_ini_set_int(ini, SECTION, "Signal", r->signal);

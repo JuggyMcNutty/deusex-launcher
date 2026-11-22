@@ -171,9 +171,11 @@ int dxl_path_copy_dir(const char *from, const char *to, int (*each)(void *ctx, l
     return rc;
 }
 
-long dxl_path_mtime(const char *p) {
+/* Seconds since the epoch in 64 bits: a long has 32 on the Xbox 360, as on
+ * Windows, good to 2038 alone (bugs.md LPORT.26). */
+long long dxl_path_mtime(const char *p) {
     struct stat st;
-    return stat(p, &st) == 0 ? (long)st.st_mtime : -1;
+    return stat(p, &st) == 0 ? (long long)st.st_mtime : -1;
 }
 
 int dxl_path_write_atomic(const char *path, const void *data, size_t len, dxl_err *err) {

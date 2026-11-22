@@ -63,10 +63,12 @@ static void *lookup_main(void *p) {
     return NULL;
 }
 
-static long now_ms(void) {
+/* Milliseconds since the console's start, in 64 bits: a long's 32 wrapped
+ * after 24.8 days, and a lookup's deadline with it (bugs.md LPORT.26). */
+static long long now_ms(void) {
     struct timespec t;
     clock_gettime(CLOCK_MONOTONIC, &t);
-    return t.tv_sec * 1000L + t.tv_nsec / 1000000L;
+    return (long long)t.tv_sec * 1000LL + t.tv_nsec / 1000000L;
 }
 
 int dxl_net_resolve(const char *host, char *address, size_t size, int timeout_ms, const atomic_int *stop,
@@ -99,7 +101,7 @@ int dxl_net_resolve(const char *host, char *address, size_t size, int timeout_ms
         look_up(l);
     }
     pthread_attr_destroy(&at);
-    long until = now_ms() + timeout_ms;
+    long long until = now_ms() + timeout_ms;
     pthread_mutex_lock(&l->lock);
     while (!l->done && !(stop && atomic_load(stop)) && now_ms() < until) {
         struct timespec w;

@@ -59,7 +59,7 @@ int  dxl_path_copy_dir(const char *from, const char *to, int (*each)(void *ctx, 
 
 /* Seconds since the epoch the file was last changed; -1 when it is not
  * there. */
-long dxl_path_mtime(const char *p);
+long long dxl_path_mtime(const char *p);
 
 /* Replaces path with data whole or not at all (platform/fs.h,
  * dxl_fs_write_atomic): a crash or a power cut leaves the old file or the
