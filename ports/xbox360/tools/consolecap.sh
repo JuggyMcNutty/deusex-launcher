@@ -329,8 +329,8 @@ say "== $name on $map, $secs s at most"
 # The dashboard settled first, some 45 s of it running, asked every 5 s. A
 # launch some 30 s after a run's end has now and then started no title, the
 # console freezing once and restarting once instead, before any of the
-# engine's code ran, and the console has stopped answering once while a
-# dashboard came back between runs, no title launched; why is not known.
+# engine's code ran, and the console now and then stops answering as a
+# dashboard comes back after a title's end; why is not known (bugs.md X.19).
 # The console is asked little while its dashboard comes back: a run's
 # results are fetched once it has settled again. A launch is made once: a
 # second one onto a console that is restarting is no help.
