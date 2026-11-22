@@ -189,6 +189,14 @@ two rows of `5452d83` two runs of the same build.
 | `5452d83` | 9.2 | 108.4 | 91.4 |
 | `5452d83` | 9.3 | 107.7 | 91.1 |
 
+Two more maps the same way, at each one's start by `--url`, the player taking no damage, the
+resident memory the title's after the map's collection:
+
+| Map | Engine | FPS | Frame | Render | Resident |
+|---|---|---|---|---|---|
+| `06_HongKong_WanChai_Market` | `5452d83` | 8.0 | 124.3 | 96.0 | 339.9 MB |
+| `15_Area51_Bunker` | `5452d83` | 10.4 | 96.4 | 78.7 | 340.0 MB |
+
 The render is the frame's drawing on the CPU, the visibility pass in it; the rest is the tick
 and the view. The engine runs on a thread of its own, the main thread waiting on it, and its
 work there is the frame: vulkan4xenon's waits for the GPU take 0.1% of it, so the frame is the
