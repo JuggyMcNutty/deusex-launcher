@@ -287,8 +287,7 @@ static void test_engine_json(void) {
     CHECK_INT(set(&st, "graphics.bloom_amount", "0.5"), 0);
     CHECK(fabs(dxl_es_number(st.engine, DXL_ES_BLOOM_AMOUNT) - 128) < 1e-9);
     CHECK_STR(get(&st, "graphics.bloom_amount"), "0.501961");
-    CHECK_INT(set(&st, "display.render_scale", "0.75"), 0);
-    CHECK(fabs(dxl_es_number(st.engine, DXL_ES_RENDER_SCALE) - 0.75) < 1e-9);
+    CHECK(!row("display.render_scale"));   /* no render scale on the console */
     CHECK_INT(set(&st, "graphics.renderer", "OpenGL"), 0);
     CHECK_STR(get(&st, "graphics.renderer"), "OpenGL");
     CHECK_INT(set(&st, "graphics.renderer", "D3D11"), -1);   /* fatal on Linux: refused */

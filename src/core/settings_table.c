@@ -133,11 +133,6 @@ const dxl_setting dxl_settings_table[] = {
     { .id = "display.gamma_blue", .page = "Display", .label = "Blue gamma", .help = "Added to Gamma for blue alone.",
       .kind = DXL_SET_NUMBER, .min = -0.5, .max = 0.5, .step = 0.05, .format = "%+.2f", .shown_scale = 1,
       .def = "0", .at = { JSON(DXL_ES_GAMMA_BLUE) }, .flags = DXL_SET_ADVANCED },
-    { .id = "display.render_scale", .page = "Display", .label = "Render scale",
-      .help = "The scene drawn at this share of the window's size and scaled up to it: fewer pixels, faster and "
-              "softer. On every renderer.",
-      .kind = DXL_SET_NUMBER, .min = 0.25, .max = 1, .step = 0.05, .format = "%.0f%%", .shown_scale = 100,
-      .def = "1", .at = { JSON(DXL_ES_RENDER_SCALE) } },
     { .id = "display.fov", .page = "Display", .label = "Field of view",
       .help = "Degrees across a 4:3 picture; wider screens see more at the sides. The game's own is 75.",
       .kind = DXL_SET_NUMBER, .min = 60, .max = 120, .step = 1, .format = "%.0f\xc2\xb0", .shown_scale = 1,
@@ -376,18 +371,18 @@ const size_t dxl_settings_table_count = sizeof dxl_settings_table / sizeof *dxl_
 static const dxl_preset_value as_in_2000[] = {
     { "graphics.antialias", "Off" }, { "graphics.light", "Normal" }, { "display.gamma", "D3D9" },
     { "graphics.bloom", "0" }, { "graphics.detail_textures", "1" }, { "graphics.volumetric", "1" },
-    { "graphics.dynamic_lights", "1" }, { "display.render_scale", "1" },
+    { "graphics.dynamic_lights", "1" },
     { NULL, NULL },
 };
 static const dxl_preset_value enhanced[] = {
     { "graphics.antialias", "MSAA4x" }, { "graphics.light", "Normal" }, { "graphics.bloom", "1" },
     { "graphics.bloom_amount", "0.501961" }, { "graphics.detail_textures", "1" }, { "graphics.volumetric", "1" },
-    { "graphics.dynamic_lights", "1" }, { "display.render_scale", "1" },
+    { "graphics.dynamic_lights", "1" },
     { NULL, NULL },
 };
 static const dxl_preset_value performance[] = {
     { "graphics.antialias", "Off" }, { "graphics.bloom", "0" }, { "graphics.detail_textures", "0" },
-    { "graphics.volumetric", "0" }, { "display.render_scale", "0.75" },
+    { "graphics.volumetric", "0" },
     { NULL, NULL },
 };
 

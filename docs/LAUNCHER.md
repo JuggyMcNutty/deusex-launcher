@@ -670,8 +670,11 @@ page, the console having neither, and no row it cannot take or that would
 hurt it there: no vertical sync (vulkan4xenon presents FIFO alone, every
 frame synced), no HDR or its brightness (its swap chain is 8-bit sRGB), no
 GPU (it has one, Xenos), no switch for the game's pad or a next run without
-it (the pad is the console's only way in), and no launcher's renderer (its
-SDL has the software one alone). Each
+it (the pad is the console's only way in), no launcher's renderer (its
+SDL has the software one alone), and no render scale (the engine's Vulkan
+device there reads its ten-bit scene by nearest, which only the window's own
+size draws smooth, and holds it at 1; the console's frame rate is the CPU's).
+Each
 row is the registry's (`src/core/settings_table.c`): what
 it is, its help, and the places it is kept, each with the codec its reader
 takes (`src/core/settings.c`):
@@ -680,7 +683,7 @@ takes (`src/core/settings.c`):
 |---|---|
 | `DeusEx.ini` | the engine's sections, `[Engine.DXEngineClient]`, `DXEngineAudioDevice`, `DXEngineRenderDevice`: brightness, decals, moving lights, flashes, detail textures, fog, the volumes and the mixer, and full screen, which every run sets; `[DeusEx.MenuScreenJoinGame] MasterServerAddress` and `MasterServerTCPPort`, the Master server row's address and its port after a colon |
 | `User.ini` | `[Engine.PlayerPawn]`: the field of view; `[DeusEx.DeusExPlayer]`: the gameplay and HUD rows and the colour themes; `[DefaultPlayer] Name`; `[Engine.Input]`: the controller's buttons |
-| the engine folder's `Settings.json` | the renderer, anti-aliasing, lighting, the brightness curve, contrast, colour and gamma, the render scale, bloom, the textures' LOD bias, screenshots with the brightness; the controller's dead zone, speeds and inverted looking |
+| the engine folder's `Settings.json` | the renderer, anti-aliasing, lighting, the brightness curve, contrast, colour and gamma, bloom, the textures' LOD bias, screenshots with the brightness; the controller's dead zone, speeds and inverted looking |
 | `launcher.ini`, `profile.ini` | the launcher's own: the engine, reduced motion, Home after playing, its volumes; the profile's game, the engine's extra words |
 
 **As the engine reads them.** The engine reads its own sections once
