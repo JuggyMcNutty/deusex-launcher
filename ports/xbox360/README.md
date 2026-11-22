@@ -108,6 +108,10 @@ and `DXCAP_PORT`, and the console's own (its header says how):
   back after, the run's brought back.
 - `DXCAP_PUT` and `DXCAP_TAKE`: files put on the console for the run and taken away after, and
   files the run makes there brought back and taken away.
+- `DXCAP_PATHS`: `Paths=` values before the game's own, in order, as DXLauncher puts
+  DXController's folders or a mod's first: with `DXCAP_INI`'s `Engine.Engine:Root=` and a
+  Settings.json whose pad is in DXController's mode, a console's run with DXController's packages
+  and root window as a game DXLauncher hands over has them.
 
 The engine's own `DXEngine.args` is the run's while it runs and put back after; `clean` puts
 back what a run that never finished left -- the console's saves, what it put there, the engine's

@@ -27,6 +27,9 @@
 #   DXCAP_CONFIG="<key>=<value> ..."  the console's keys, as dxcap.sh's
 #   DXCAP_INI="<Section>:<Key>=<Value> ..."
 #                                     keys of the run's ini, as dxcap.sh's
+#   DXCAP_PATHS="<path> ..."          Paths= values before the game's own,
+#                                     in order, as DXLauncher puts
+#                                     DXController's or a mod's folders first
 #   DXCAP_USERINI=<file>              the run's User.ini, in the game's place
 #   DXCAP_SETTINGS=<file>             the engine's Settings.json (default:
 #                                     dxcap's vulkan-settings.json, no MSAA)
@@ -195,6 +198,12 @@ s, n = re.subn(r'^(Paths=\.\.\\System\\\*\.u)\r?$', lambda m: m.group(1) + nl + 
               count=1, flags=re.M)
 if n != 1:
     sys.exit('no Paths=..\\System\\*.u in ' + src)
+# DXCAP_PATHS: folders before the game's own paths, as DXLauncher puts them
+first = ''.join('Paths=%s%s' % (p, nl) for p in os.environ.get('DXCAP_PATHS', '').split())
+if first:
+    s, n = re.subn(r'^(?=Paths=)', lambda m: first, s, count=1, flags=re.M)
+    if n != 1:
+        sys.exit('no Paths= in ' + src)
 put('MasterServerAddress', 'master.333networks.com')
 # No uplink: a run's server never tells a master server about itself
 s, n = re.subn(r'^ServerActors=IpServer\.UdpServerUplink.*\r?\n', '', s, flags=re.M)
