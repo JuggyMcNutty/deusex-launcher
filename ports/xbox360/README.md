@@ -250,6 +250,9 @@ title runs slower while it is sampled; the shot comes 5 s after, at its own rate
 
 ## Gotchas
 
+- **DashLaunch's `sockpatch` on** where the stock dashboard is the console's own (its `launch.ini`'s
+  `Default` unset): without it a title's sockets are refused there (10013), the engine's network
+  log and the game's network with them.
 - **The output must be progressive**, 720p or 1080p over HDMI or component: on a 480i or 1080i
   output, vulkan4xenon's swapchain fails.
 - **FATX takes names of 42 characters at most**; `tools/xbdm.py sync` refuses a longer one.
