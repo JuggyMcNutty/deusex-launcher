@@ -191,12 +191,16 @@ static int id_taken(const dxl_xdg *x, const char *id) {
 
 int dxl_profile_new_id(const dxl_xdg *x, const char *name, char *out, size_t size) {
     char base[DXL_PROFILE_ID_MAX - 3];
+    /* Room left for "-999" within the longest folder name: an id past it
+     * names folders the Xbox 360's FATX refuses (bugs.md LPORT.27) */
+    size_t room = (DXL_NAME_MAX < DXL_PROFILE_ID_MAX ? DXL_NAME_MAX : DXL_PROFILE_ID_MAX) - 4;
+    if (room > sizeof base - 1) room = sizeof base - 1;
     size_t n = 0;
     int dash = 0;
-    for (const unsigned char *c = (const unsigned char *)(name ? name : ""); *c && n + 1 < sizeof base; c++) {
+    for (const unsigned char *c = (const unsigned char *)(name ? name : ""); *c && n < room; c++) {
         if (isalnum(*c) && *c < 0x80) {
-            if (dash && n) base[n++] = '-';
-            if (n + 1 < sizeof base) base[n++] = (char)tolower(*c);
+            if (dash && n && n + 1 < room) base[n++] = '-';
+            if (n < room) base[n++] = (char)tolower(*c);
             dash = 0;
         } else {
             dash = 1;

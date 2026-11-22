@@ -1342,5 +1342,3 @@ Each open in Port Ex Machina's
 - **LPORT.25**: pad mappings of the launcher's own reach the engine cut,
   the first alone, a line break of the environment splitting the launch
   data's words; a few of them refuse the start, the words too long.
-- **LPORT.27**: a profile whose id runs past FATX's 42 characters, a mod's
-  named after a long folder among them, is not made.

@@ -45,6 +45,11 @@ typedef struct {
 
 /* The longest id. */
 #define DXL_PROFILE_ID_MAX 64
+/* The longest name a folder may have, which a profile's id names: FATX's 42
+ * on the Xbox 360 (its port.cmake), else the id's own longest. */
+#ifndef DXL_NAME_MAX
+#define DXL_NAME_MAX DXL_PROFILE_ID_MAX
+#endif
 
 /* The profile's paths, and its profile.ini when there is one. Creates
  * nothing. An id is letters, digits, '-' and '_': -1 for any other. */

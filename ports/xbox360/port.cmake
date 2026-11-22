@@ -27,6 +27,9 @@ set(DXL_PORT_SYSTEM_LIBS m)
 set(DXL_PORT_SQLITE_NO_OS ON)
 # newlib names no PATH_MAX: the longest path the launcher keeps there
 add_compile_definitions(PATH_MAX=1024)
+# FATX takes names of 42 characters at most (README, Gotchas): a profile's id,
+# which names its folders, is held to them (src/core/profile.h, bugs.md LPORT.27)
+add_compile_definitions(DXL_NAME_MAX=42)
 # The game a title of its own, which the launcher's ends to start: the run's
 # end is the next start's, by the note written as the game is handed over and
 # the hand-back the engine's title gives (src/app/run.c, DXL_HANDBACK).
