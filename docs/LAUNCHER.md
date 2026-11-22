@@ -1345,3 +1345,5 @@ Each open in Port Ex Machina's
 - **LPORT.26**: the console's `long` is 32 bits: a file's time and a run's
   end good to 2038, the server browser's clock wrapping after 24.8 days of
   the console's uptime.
+- **LPORT.27**: a profile whose id runs past FATX's 42 characters, a mod's
+  named after a long folder among them, is not made.
