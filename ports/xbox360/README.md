@@ -14,7 +14,7 @@ vulkan4xenon as on the desktop, its HUD too, or by the software device, and the 
 mix recorded on the console the desktop's; DXCapture's scripted runs show it as the desktop's runs
 of the same consoles do, but for the differences [Verified](#verified) names, each in
 [bugs.md](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md).
-Liberty Island draws at 9.5 frames a second, the engine's own work on one of the CPU's six
+Liberty Island draws at 11.3 frames a second, the engine's own work on one of the CPU's six
 hardware threads the limit ([Performance](#performance)); a save made there loads on the PC and
 the PC's there. DXLauncher's title starts there with no first run's pages, the game's profile
 made from `game:/Game` at its first start, and plays it: it hands the game over to the engine's
@@ -196,7 +196,9 @@ Liberty Island's level start (`01_NYC_UNATCOIsland`), the Vulkan device at 1280x
 multisampling (the launcher's defaults); frames a second and milliseconds a frame by the
 engine's `stat fps`, its line read from the engine's shot, at the engine each row names, the
 two rows of `5452d83` two runs of the same build; `44c7dd6f` the scene at ten bits a channel,
-drawn into the present's image (bugs.md REN.102), and the light maps' pages 8-bit.
+drawn into the present's image (bugs.md REN.102), and the light maps' pages 8-bit; `3ca12438`
+the Vulkan device waiting for the GPU at the frame's first vertex, not at its Lock (DXEngine
+`40116f32`).
 
 | Engine | FPS | Frame | Render |
 |---|---|---|---|
@@ -204,20 +206,25 @@ drawn into the present's image (bugs.md REN.102), and the light maps' pages 8-bi
 | `5452d83` | 9.2 | 108.4 | 91.4 |
 | `5452d83` | 9.3 | 107.7 | 91.1 |
 | `44c7dd6f` | 9.5 | 105.4 | 87.7 |
+| `3ca12438` | 11.3 | 88.3 | 72.0 |
 
 Two more maps the same way, at each one's start by `--url`, the player taking no damage, the
-resident memory the title's after the map's collection:
+resident memory the title's after the map's collection, which since DXEngine `0df9f905` comes
+within the load, before the game's spawn:
 
 | Map | Engine | FPS | Frame | Render | Resident |
 |---|---|---|---|---|---|
 | `06_HongKong_WanChai_Market` | `5452d83` | 8.0 | 124.3 | 96.0 | 339.9 MB |
 | `15_Area51_Bunker` | `5452d83` | 10.4 | 96.4 | 78.7 | 340.0 MB |
+| `06_HongKong_WanChai_Market` | `3ca12438` | 13.9 | 71.8 | 54.8 | 283.5 MB |
+| `15_Area51_Bunker` | `3ca12438` | 16.8 | 59.5 | 49.6 | 284.7 MB |
 
 The render is the frame's drawing on the CPU, the visibility pass in it; the rest is the tick
 and the view. The engine runs on a thread of its own, the main thread waiting on it, and its
-work there is the frame: vulkan4xenon's waits for the GPU take 0.1% of it, so the frame is the
-CPU's, on one of the Xenon's six hardware threads, an in-order core that stalls on each load
-that misses its cache.
+work there is the frame. The GPU takes some 33 ms over Liberty Island's frame, which the
+device's Lock waited 18.5 ms of until `40116f32`, the sampler showing none of it; now the GPU is
+done within the visibility pass, so the frame is the CPU's, on one of the Xenon's six hardware
+threads, an in-order core that stalls on each load that misses its cache.
 
 Tried and not kept, each measured as above: newlib's `floor`, `ceil`, `trunc` and `round`, some
 490 calls in the engine, each moving its value through memory, replaced by ones that keep it in
@@ -226,25 +233,27 @@ within a run's noise).
 
 ### Where a frame goes
 
-`5452d83`, the run of 9.3 frames a second, from 937 samples of the engine's thread over 30 s
-([measuring](#measuring)), each as its share of the samples and so of the frame, in ms of the
-107.7 ms frame:
+`40116f32`, Liberty Island from 60 to 90 s of its start as [measuring](#measuring) plays it,
+337 frames of 89.1 ms, each part timed on the engine's thread by a temporary hook, the
+occlusion grid's stages by its own clocks (`BspClipper::Stats`, on for the run, which add some
+2 ms to the visibility pass), in ms a frame:
 
-- **The visibility pass ~47** (`VisibleFrame::Process` 44%): the BSP walk (`ProcessNode` 33.6%
-  with what it calls, 11.8% its own), each node's surfaces tested against `BspClipper`'s
-  occlusion grid (`CheckSurface` 14.6%: `DrawPolygon` 14.7% own, `DrawSpan` 2.7%), the actors'
-  proxies (`AddActorProxies` 9.4%), the portals (`CheckPortal` 3.6%).
-- **Drawing what is visible ~34** (`VisibleFrame::Draw` 31.8%): the meshes (`DrawLodMeshDX`
-  9.4%, `DrawLodMeshFaceDX` 6.5% own), the views through portals (`DrawPortals` 9.3%), the
-  translucent (8.8%) and opaque (4.5%) nodes, the lights' set-up each frame
-  (`LightSystem::BeginFrame` 1.8%); the textures that change each frame (`UTexture::Update` 3.9%,
-  the wet textures' `StepWater` 2.7% of it), their rows sent to the GPU (`UploadTextureRect`
-  2.9%), the light maps (`GetLevelLightmap` 2.9%); vulkan4xenon's own ~3.5%, its submit 1.7%
-  and a texture's copy into the GPU's tiled layout 1.3% (xsdk's `copy_rows`).
-- **The tick ~18** (`ULevel::Tick` 16.6%): the scripts (`Frame::Call` 14.7%, the events
-  `CallEvent` 9.7%), the pawns (`UPawn::Tick` 7.8%), `dynamic_cast` 4.5%.
-- **The rest ~9**: the sound device's update (`UDXEngineAudioDevice::Update` 1.9%) and the
-  frame's other work.
+- **The visibility pass 36.6** (`VisibleFrame::Process`, the main view's): the BSP walk, each
+  node's surfaces tested against `BspClipper`'s occlusion grid, the actors' proxies and the
+  portals. With the views through portals', the walks take 43.2, the grid's stages 23.1 of it:
+  its rows filled 12.2 (`DrawSpan` from `DrawPolygon`), the boxes tested 5.2
+  (`IsAABBVisible`), the polygons clipped 3.2 and set up for the rows 2.5.
+- **Drawing what is visible 28.5** (`VisibleFrame::Draw`): the views through portals, the sky's
+  and the mirrors', 9.0 with their own walks; the opaque actors 9.9, the translucent 5.8, the
+  BSP's opaque surfaces 3.8; the meshes 10.3 of it in all (`VisibleMesh::DrawMesh`), the
+  surfaces handed to the device 2.2 and their light and fog maps 2.4.
+- **The tick 11.9** (`ULevel::Tick`): the actors' 11.3, the scripts' events 7.3 of it.
+- **The rest 12.1**: the actors filed into the BSP 3.3, the windows and the HUD drawn 2.3, the
+  sound device's update 1.8, the lights' set-up 1.7, the present 1.2, the windows' tick 0.5,
+  the scripts' `PlayerCalcView` and `PreRender`, the input; the wait for the GPU 0.01.
+
+The sampler ([measuring](#measuring)) had put the visibility pass at 44% of the frame, the
+draw at 32% and the tick at 17%, and shown none of the GPU's 18.5 ms.
 
 ### The start
 
