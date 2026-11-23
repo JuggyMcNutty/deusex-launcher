@@ -26,14 +26,12 @@ Paths on the console are xbdm's: a drive as it names it (Hdd:, Usb0:, ...) and b
 slashes are taken too. The host is $DEVICE unless --host names one.
 
 sync sends only the files whose MD5 differs from the manifest it left there last time
-(.dx-manifest, beside them), first moving the console's copies of those into
-.prev-<date-time> in the folder, so any sync can be rolled back by moving one back. Every file
-sent is read back and compared. Nothing on the console is deleted. --only takes the local
-folder's top folders named (each once), --exclude leaves out the files whose names match a
-shell pattern.
+(.dx-manifest, beside them), each in place of the console's copy, which is deleted first and
+kept nowhere. Every file sent is read back and compared. Nothing else on the console is
+deleted: a file the local folder no longer holds stays. --only takes the local folder's top
+folders named (each once), --exclude leaves out the files whose names match a shell pattern.
 """
 import argparse
-import datetime
 import fnmatch
 import hashlib
 import os
@@ -372,19 +370,14 @@ def cmd_sync(x, a):
     if not changed:
         print(f"the console already has this build ({len(files)} files)", file=sys.stderr)
         return
-    prev = ".prev-" + datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-    kept = 0
-    for f in changed:
-        remote = dst + "\\" + f.replace(os.sep, "\\")
-        if x.attributes(remote) is not None:
-            target = dst + "\\" + prev + "\\" + f.replace(os.sep, "\\")
-            x.mkdir(target.rsplit("\\", 1)[0])
-            x.rename(remote, target)
-            kept += 1
     for f in changed:
         remote = dst + "\\" + f.replace(os.sep, "\\")
         with open(os.path.join(src, f), "rb") as fh:
             data = fh.read()
+        # The console's copy deleted first: a longer one is not left for
+        # sendfile to write over
+        if x.attributes(remote) is not None:
+            x.delete(remote)
         x.mkdir(remote.rsplit("\\", 1)[0])
         x.put(remote, data)
         if md5(x.get(remote)) != local[f]:
@@ -392,8 +385,6 @@ def cmd_sync(x, a):
     manifest = "".join(f"{local[f]}  {f}\n" for f in files).encode()
     x.put(dst + "\\" + MANIFEST, manifest)
     print(f"sent and verified {len(changed)} of {len(files)} files: {' '.join(changed)}", file=sys.stderr)
-    if kept:
-        print(f"the console's previous copies: {dst}\\{prev}", file=sys.stderr)
 
 
 def cmd_launch(x, a):

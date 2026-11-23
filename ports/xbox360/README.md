@@ -62,9 +62,8 @@ changes the ABI everything is built for.
 
 `deploy` sends the staged app into `DEVICE_APPDIR` (`Hdd:\Apps\DeusEx`), which is `game:\` to a
 title started from there. It sends only the files whose MD5 differs from what the last deploy
-sent, each one read back. The console's copies of those go into `.prev-<date-time>` there first,
-and nothing is deleted: copying a previous copy back is a rollback, and the `.prev-` folders
-gather until deleted by hand (`tools/xbdm.py rm -r`). It makes the `Mods` folder there, where
+sent, each in place of the console's copy, which is kept nowhere, and read back; nothing else
+there is deleted, a file the build no longer holds staying. It makes the `Mods` folder there, where
 the launcher takes the player's mods from. `--game` sends the game into its `Game` folder, from
 the `gamefiles/` beside the repositories, its own folders alone: `Help`, `Maps`, `Music`,
 `Sounds`, `System` and `Textures`, without the IDA databases, crash dumps, logs and engine inis
@@ -164,7 +163,7 @@ Read over xbdm (`tools/xbdm.py info`) on the owner's console:
 | What | Result |
 |---|---|
 | xsdk's test title, `xsdk_test.xex` at xsdk `9e6de98f6b5d`, built here, sent and started over xbdm, its log read back | 662 checks passed and 4 failed, each for the console's setup: no `net_host.txt` beside it naming the PC, no pad on port 1 (state and rumble), the speakers not at Dolby Digital 5.1 |
-| `tools/xbdm.py` on the console | `sync` twice (the second sends nothing), a changed file sent with its previous copy kept, `get`, `rm -r`; `launch`, `tail --while` until the title ended; `shot` of the dashboard, its colours as on the TV |
+| `tools/xbdm.py` on the console | `sync` twice (the second sends nothing), a changed file sent in its copy's place, no copy kept, `get`, `rm -r`; `launch`, `tail --while` until the title ended; `shot` of the dashboard, its colours as on the TV |
 | A dedicated server of Liberty Island for 60 s (`--server`, a timeline's `exit`), on the console and on linux-x86_64 from the same engine tree, an ini without the master servers' uplinks | the same lines from the scripts in the same order, and the same collection of the map's: 47,616 objects to 41,490, 173,359 references, 52 actors and 6,073 other objects freed; the collection 241 ms there against 27 ms on the desktop; exit 0 |
 | The server's screen | the display opened at 1280x720, scaled to the 1080p output (the title's log) |
 | The intro on the Vulkan device (`Settings.json`'s `Type` `Vulkan`), 50 s, a shot at 40 s and 46 s | every shader compiled on the console by xost; the DX logo as linux-x86_64 draws it, in the engine's shots and in xbdm's screenshot of the same run, each shot read back twice alike; the sound device started; exit 0 |
