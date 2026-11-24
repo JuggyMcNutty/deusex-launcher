@@ -14,8 +14,9 @@ vulkan4xenon as on the desktop, its HUD too, or by the software device, and the 
 mix recorded on the console the desktop's; DXCapture's scripted runs show it as the desktop's runs
 of the same consoles do, but for the differences [Verified](#verified) names, each in
 [bugs.md](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md).
-Liberty Island draws at 14.0 frames a second, the engine's own work on one of the CPU's six
-hardware threads the limit ([Performance](#performance)); a save made there loads on the PC and
+Liberty Island draws at 14.6 frames a second, the engine's thread the limit, its meshes worked
+out on the CPU's other five hardware threads ([Performance](#performance)); a save made there
+loads on the PC and
 the PC's there. DXLauncher's title starts there with no first run's pages, the game's profile
 made from `game:/Game` at its first start, and plays it: it hands the game over to the engine's
 title, which hands back as it ends, and the launcher's next start records the game's end as its
@@ -202,7 +203,9 @@ the Vulkan device waiting for the GPU at the frame's first vertex, not at its Lo
 `bb61a808`); `4f774f66` the scene's fragment shader a variant for each set of flags a draw takes
 (DXEngine-xbox360 `67bccd9a`), `UObject::TryCast`'s answers kept by vtable (DXEngine `823e5658`)
 and the occlusion proxies' actors gone through once a scene (`3ebb1ee1`); `a130d115` the water's
-step by masks (`c488c8a7`) and the actors' mesh boxes kept while they stand still (`b41fd882`).
+step by masks (`c488c8a7`) and the actors' mesh boxes kept while they stand still (`b41fd882`);
+`8f7307f6` the meshes worked out on the console's other hardware threads while the BSP's
+surfaces draw (`4228f390`).
 
 | Engine | FPS | Frame | Render |
 |---|---|---|---|
@@ -214,6 +217,7 @@ step by masks (`c488c8a7`) and the actors' mesh boxes kept while they stand stil
 | `375ca623` | 12.6 | 79.3 | 63.6 |
 | `4f774f66` | 13.5 | 74.2 | 58.9 |
 | `a130d115` | 14.0 | 71.3 | 56.0 |
+| `8f7307f6` | 14.6 | 68.6 | 53.4 |
 
 Two more maps the same way, at each one's start by `--url`, the player taking no damage, the
 resident memory the title's after the map's collection, which since DXEngine `0df9f905` comes
