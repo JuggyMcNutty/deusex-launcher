@@ -14,7 +14,7 @@ vulkan4xenon as on the desktop, its HUD too, or by the software device, and the 
 mix recorded on the console the desktop's; DXCapture's scripted runs show it as the desktop's runs
 of the same consoles do, but for the differences [Verified](#verified) names, each in
 [bugs.md](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md).
-Liberty Island draws at 17.9 frames a second, the engine's thread the limit, its meshes and some
+Liberty Island draws at 19.0 frames a second, the engine's thread the limit, its meshes and some
 of its passes over the actors worked out on the CPU's other five hardware threads, the Vulkan
 device on one of them ([Performance](#performance)); a save made there
 loads on the PC and
@@ -211,7 +211,15 @@ them too (`266a6db7`, `c16b170c`); `0f543ec4` the Vulkan device on a thread of i
 (DXEngine-xbox360 `e23695c2`) and the sound's two threads off the engine's hardware thread
 (`0f543ec4`): with `--env=SDL_AUDIO_XSDK_HARDWARE_THREAD=0`, the sound's threads where they were,
 16.4 frames a second, 60.8 ms a frame and 46.8 the render, and with `--env=DXE_DEVICE_THREAD=0`
-too 15.4, 65.0 and 49.5, as `bc33442a`.
+too 15.4, 65.0 and 49.5, as `bc33442a`; `58f17ba8` the level's lights, its ambient sounds' actors
+and its brushes found in runs of its actors on the scene's workers (DXEngine `8acd6a1a`,
+`a59a944f`, `6adf54b8`) and a wet texture's texels shifted eight at a time (`eeed0082`);
+`0ab985e4` the scene's workers four, on the other two cores, the engine's core left to its
+thread. The stat line's frame is the mean of the 32 frames before the shot, which differs a
+millisecond either way from run to run: the frames' times from Unlock to Unlock, timed by a
+temporary hook in 300-frame windows, put Liberty Island at 51.6 to 52.2 ms at `58f17ba8`, where
+its actors' passes on the engine's thread alone gave 53.4 to 54.4, and at 51.2 to 52.0 at
+`0ab985e4`; Area 51's bunker at 37.8 to 37.9, where they gave 38.4 to 38.7, and at 35.4 to 35.7.
 
 | Engine | FPS | Frame | Render |
 |---|---|---|---|
@@ -226,6 +234,8 @@ too 15.4, 65.0 and 49.5, as `bc33442a`.
 | `8f7307f6` | 14.6 | 68.6 | 53.4 |
 | `bc33442a` | 15.4 | 64.9 | 49.9 |
 | `0f543ec4` | 17.9 | 56.0 | 42.1 |
+| `58f17ba8` | 18.9 | 53.0 | 40.2 |
+| `0ab985e4` | 19.0 | 52.6 | 39.7 |
 
 Two more maps the same way, at each one's start by `--url`, the player taking no damage, the
 resident memory the title's after the map's collection, which since DXEngine `0df9f905` comes
@@ -243,6 +253,10 @@ within the load, before the game's spawn:
 | `15_Area51_Bunker` | `bc33442a` | 23.4 | 42.8 | 34.6 | 285.0 MB |
 | `06_HongKong_WanChai_Market` | `0f543ec4` | 23.5 | 42.6 | 28.7 | 284.8 MB |
 | `15_Area51_Bunker` | `0f543ec4` | 27.2 | 36.8 | 30.1 | 286.0 MB |
+| `06_HongKong_WanChai_Market` | `58f17ba8` | 23.6 | 42.3 | 28.4 | 284.8 MB |
+| `15_Area51_Bunker` | `58f17ba8` | 26.4 | 37.9 | 30.3 | 286.0 MB |
+| `06_HongKong_WanChai_Market` | `0ab985e4` | 23.9 | 41.8 | 28.5 | 284.8 MB |
+| `15_Area51_Bunker` | `0ab985e4` | 28.5 | 35.1 | 28.7 | 286.0 MB |
 
 The render is the frame's drawing on the CPU, the visibility pass in it; the rest is the tick
 and the view. The engine runs on a thread of its own, the main thread waiting on it, and its
@@ -269,7 +283,12 @@ row ends batched, it could hide what a one-pixel slit shows. A bit for each row 
 from end to end, which the boxes' and polygons' tests would pass over unread: on Liberty Island
 few rows fill before the walk's end, and the test of each bit made the boxes' 5.1 ms where they
 had taken 4.6. The lights' pass fetching the actors ahead into the cache, as the proxies' and
-the filing's do: 0.1 ms, within a run's noise.
+the filing's do: 0.1 ms, within a run's noise. The occlusion grid's solid spans filled by one
+merge at the row's end, the row's spans read before any is written, where a span's end written
+and the next span read from the same few bytes waited on the store: 0.086 us a call where the
+loop that fills a gap at a time takes 0.067, timed by the time base over some 44,000 calls a
+frame. The grid's rows fetched four ahead in the boxes' and the polygons' row loops: the
+visibility pass the same to 0.1%.
 
 ### Where a frame goes
 
@@ -302,6 +321,11 @@ The Vulkan device's own work, timed at its entry points at `bc33442a`, was 6.0 m
 the surfaces 2.4 (650 a frame, 3,500 corners), the meshes' triangles 1.9 (2,100), the submission
 1.2 and the tiles 0.3; it runs on a thread of its own since `e23695c2`. The sound's two threads
 ran on the engine's hardware thread until `0f543ec4`, and moving them took 4.8 ms off the frame.
+At `83db081a`, the means of 1,500 frames by temporary hooks: the BSP's opaque surfaces draw in
+3.7 ms while the scene's workers work out the meshes, which are ready before them
+(`FinishMeshes` waits 0.02 ms); the meshes' set-up before that 0.9 ms, the opaque actors and the
+translucent after 5.5; the device thread works 6.0 ms a frame, and Unlock waits 0.46 ms for the
+frame's last draws.
 
 ### The start
 
