@@ -179,7 +179,8 @@ port_run() {
 # build's ELF and the shot land in build/xbox360/profile/<label>-*. The
 # engine's own DXEngine.args is the run's while it runs and put back after,
 # the timeline removed; the title is launched once the dashboard has run some
-# 45 s, and once only (README.md, Gotchas).
+# 45 s, and once only (README.md, Gotchas). PROFILE_ENV's NAME=VALUE words,
+# spaces between, are the engine's --env= words (README.md, Measuring).
 port_profile() {
     local secs="${1:-30}" label="${2:-profile}" map="${3:-01_NYC_UNATCOIsland}"
     local out="$BUILD/profile" prof='game:\DXLauncher\config\profiles\default'
@@ -194,8 +195,11 @@ port_profile() {
     # be profiled at its death and the menu after
     printf 'start 5 set DeusExPlayer ReducedDamageType All\nstart 45 set DeusExPlayer ReducedDamageType All\nstart 60 stat fps\nstart %d shot\nstart %d exit\n' \
         $((60 + secs + 5)) $((60 + secs + 8)) > "$out/$label-timeline.txt"
+    local envwords=() word
+    for word in ${PROFILE_ENV:-}; do envwords+=("--env=$word"); done
     printf '%s\n' --no-launcher '--timeline=game:\profile.txt' "--ini=$prof\\DeusEx.ini" \
-        "--userini=$prof\\User.ini" "--userdir=$prof\\engine" "--url=$map" 'game:\Game' > "$out/$label-DXEngine.args"
+        "--userini=$prof\\User.ini" "--userdir=$prof\\engine" "--url=$map" ${envwords[@]+"${envwords[@]}"} \
+        'game:\Game' > "$out/$label-DXEngine.args"
     x360_xbdm get "$DEVICE_APPDIR\\DXEngine.args" "$out/$label-DXEngine.args.before" >/dev/null
     x360_xbdm put "$out/$label-timeline.txt" "$DEVICE_APPDIR\\profile.txt" >/dev/null
     x360_xbdm put "$out/$label-DXEngine.args" "$DEVICE_APPDIR\\DXEngine.args" >/dev/null

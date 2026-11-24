@@ -339,7 +339,12 @@ floating-point tables some sevenfold, a write to the disk of 0.4 s to 2.5 s. A p
 time comes from a hook timing it. Its 30 s take in the timeline's second `set` too, the start of
 the level being some 20 s past the launch: 2.3 s of `Engine::ObjectExec` going through every
 object, `dynamic_cast` most of it, which a report of the game leaves out (`Timeline::Run`'s
-samples). A leaf function that saves no return address shows as its caller.
+samples). A leaf function that saves no return address shows as its caller. Each break stops
+every thread, so a phase the engine's thread shares with the scene's workers waits at its
+barrier for all of them to go on again: since the occlusion proxies' passes went to them, 96% of
+the samples fall in `SoftwareWorkers::Run`. `PROFILE_ENV="DXE_SW_THREADS=1 DXE_DEVICE_THREAD=0"`
+gives the engine those words as `--env=` words, its work all on its own thread, as the sampler
+can read it.
 
 ## Gotchas
 
