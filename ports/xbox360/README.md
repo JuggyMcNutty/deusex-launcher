@@ -14,8 +14,8 @@ vulkan4xenon as on the desktop, its HUD too, or by the software device, and the 
 mix recorded on the console the desktop's; DXCapture's scripted runs show it as the desktop's runs
 of the same consoles do, but for the differences [Verified](#verified) names, each in
 [bugs.md](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md).
-Liberty Island draws at 14.6 frames a second, the engine's thread the limit, its meshes worked
-out on the CPU's other five hardware threads ([Performance](#performance)); a save made there
+Liberty Island draws at 15.4 frames a second, the engine's thread the limit, its meshes and some
+of its passes over the actors worked out on the CPU's other five hardware threads ([Performance](#performance)); a save made there
 loads on the PC and
 the PC's there. DXLauncher's title starts there with no first run's pages, the game's profile
 made from `game:/Game` at its first start, and plays it: it hands the game over to the engine's
@@ -205,7 +205,8 @@ the Vulkan device waiting for the GPU at the frame's first vertex, not at its Lo
 and the occlusion proxies' actors gone through once a scene (`3ebb1ee1`); `a130d115` the water's
 step by masks (`c488c8a7`) and the actors' mesh boxes kept while they stand still (`b41fd882`);
 `8f7307f6` the meshes worked out on the console's other hardware threads while the BSP's
-surfaces draw (`4228f390`).
+surfaces draw (`4228f390`); `bc33442a` the occlusion proxies' passes and the actors' boxes on
+them too (`266a6db7`, `c16b170c`).
 
 | Engine | FPS | Frame | Render |
 |---|---|---|---|
@@ -218,6 +219,7 @@ surfaces draw (`4228f390`).
 | `4f774f66` | 13.5 | 74.2 | 58.9 |
 | `a130d115` | 14.0 | 71.3 | 56.0 |
 | `8f7307f6` | 14.6 | 68.6 | 53.4 |
+| `bc33442a` | 15.4 | 64.9 | 49.9 |
 
 Two more maps the same way, at each one's start by `--url`, the player taking no damage, the
 resident memory the title's after the map's collection, which since DXEngine `0df9f905` comes
@@ -231,6 +233,8 @@ within the load, before the game's spawn:
 | `15_Area51_Bunker` | `3ca12438` | 16.8 | 59.5 | 49.6 | 284.7 MB |
 | `06_HongKong_WanChai_Market` | `375ca623` | 15.4 | 64.9 | 47.4 | 283.5 MB |
 | `15_Area51_Bunker` | `375ca623` | 19.7 | 50.6 | 42.3 | 284.7 MB |
+| `06_HongKong_WanChai_Market` | `bc33442a` | 19.8 | 50.5 | 34.2 | 283.8 MB |
+| `15_Area51_Bunker` | `bc33442a` | 23.4 | 42.8 | 34.6 | 285.0 MB |
 
 The render is the frame's drawing on the CPU, the visibility pass in it; the rest is the tick
 and the view. The engine runs on a thread of its own, the main thread waiting on it, and its
