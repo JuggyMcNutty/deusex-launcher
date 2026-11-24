@@ -14,7 +14,7 @@ vulkan4xenon as on the desktop, its HUD too, or by the software device, and the 
 mix recorded on the console the desktop's; DXCapture's scripted runs show it as the desktop's runs
 of the same consoles do, but for the differences [Verified](#verified) names, each in
 [bugs.md](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md).
-Liberty Island draws at 12.6 frames a second, the engine's own work on one of the CPU's six
+Liberty Island draws at 14.0 frames a second, the engine's own work on one of the CPU's six
 hardware threads the limit ([Performance](#performance)); a save made there loads on the PC and
 the PC's there. DXLauncher's title starts there with no first run's pages, the game's profile
 made from `game:/Game` at its first start, and plays it: it hands the game over to the engine's
@@ -199,7 +199,10 @@ two rows of `5452d83` two runs of the same build; `44c7dd6f` the scene at ten bi
 drawn into the present's image (bugs.md REN.102), and the light maps' pages 8-bit; `3ca12438`
 the Vulkan device waiting for the GPU at the frame's first vertex, not at its Lock (DXEngine
 `40116f32`); `375ca623` the occlusion grid's row ends found a run of rows at a time (DXEngine
-`bb61a808`).
+`bb61a808`); `4f774f66` the scene's fragment shader a variant for each set of flags a draw takes
+(DXEngine-xbox360 `67bccd9a`), `UObject::TryCast`'s answers kept by vtable (DXEngine `823e5658`)
+and the occlusion proxies' actors gone through once a scene (`3ebb1ee1`); `a130d115` the water's
+step by masks (`c488c8a7`) and the actors' mesh boxes kept while they stand still (`b41fd882`).
 
 | Engine | FPS | Frame | Render |
 |---|---|---|---|
@@ -209,6 +212,8 @@ the Vulkan device waiting for the GPU at the frame's first vertex, not at its Lo
 | `44c7dd6f` | 9.5 | 105.4 | 87.7 |
 | `3ca12438` | 11.3 | 88.3 | 72.0 |
 | `375ca623` | 12.6 | 79.3 | 63.6 |
+| `4f774f66` | 13.5 | 74.2 | 58.9 |
+| `a130d115` | 14.0 | 71.3 | 56.0 |
 
 Two more maps the same way, at each one's start by `--url`, the player taking no damage, the
 resident memory the title's after the map's collection, which since DXEngine `0df9f905` comes
@@ -225,10 +230,17 @@ within the load, before the game's spawn:
 
 The render is the frame's drawing on the CPU, the visibility pass in it; the rest is the tick
 and the view. The engine runs on a thread of its own, the main thread waiting on it, and its
-work there is the frame. The GPU takes some 33 ms over Liberty Island's frame, which the
-device's Lock waited 18.5 ms of until `40116f32`, the sampler showing none of it; now the GPU is
-done within the visibility pass, so the frame is the CPU's, on one of the Xenon's six hardware
-threads, an in-order core that stalls on each load that misses its cache.
+work there is the frame. The GPU took some 33 ms over Liberty Island's frame, which the
+device's Lock waited 18.5 ms of until `40116f32`, the sampler showing none of it; now it waits
+for none, and the GPU's frame is 12.3 ms (`67bccd9a`), so the frame is the CPU's, on one of the
+Xenon's six hardware threads, an in-order core that stalls on each load that misses its cache.
+The GPU's time is vulkan4xenon's profile build's (its `make V4X_PROFILE=1`, linked in for a run),
+which times each render pass and, with a draw's clock added in a copy of it, each draw: the
+scene's pass took 31.8 ms of the 33, its 149 draws but four large surfaces 22 of it, every pixel
+running the one shader's 117 instructions and 11 fetches, as xost runs both arms of each branch
+that samples; the present's pass takes 1.3 ms and the scene's copy for it 0.5. 150 draws a
+frame cost the CPU some 1 ms to submit. Of the 12.3 ms, the dock's planks near the eye take 5,
+their detail texture's three bands each a fetch over the whole polygon.
 
 Tried and not kept, each measured as above: newlib's `floor`, `ceil`, `trunc` and `round`, some
 490 calls in the engine, each moving its value through memory, replaced by ones that keep it in
@@ -237,32 +249,38 @@ within a run's noise); and an occlusion grid of one row per two of the image's, 
 filled only where a polygon covers both, so that it hides nothing the image's rows would show,
 it left the seams between surfaces open and passed far more, the frame 106.9 ms where the
 exact grid's took 89.6; sampling every other row, 2.4 ms faster than the exact grid with its
-row ends batched, it could hide what a one-pixel slit shows.
+row ends batched, it could hide what a one-pixel slit shows. A bit for each row the spans fill
+from end to end, which the boxes' and polygons' tests would pass over unread: on Liberty Island
+few rows fill before the walk's end, and the test of each bit made the boxes' 5.1 ms where they
+had taken 4.6. The lights' pass fetching the actors ahead into the cache, as the proxies' and
+the filing's do: 0.1 ms, within a run's noise.
 
 ### Where a frame goes
 
-DXEngine `bb61a808`'s occlusion grid on `40116f32`'s device, Liberty Island from 60 to 90 s of its
-start as [measuring](#measuring) plays it, 367 frames of 81.7 ms, each part timed on the engine's
-thread by a temporary hook, the occlusion grid's stages by its own clocks (`BspClipper::Stats`, on
-for the run, which add some 2 ms to the visibility pass), in ms a frame:
+DXEngine-xbox360 `a130d115`, Liberty Island from 60 to 90 s of its start as
+[measuring](#measuring) plays it, 412 frames of 72.8 ms, each part timed on the engine's thread by
+a temporary hook, the occlusion grid's stages and the meshes' by their own clocks
+(`BspClipper::Stats`, STAT MESH's, on for the run, which add some 1.5 ms), in ms a frame:
 
-- **The visibility pass 30.7** (`VisibleFrame::Process`, the main view's): the BSP walk, each
+- **The visibility pass 28.5** (`VisibleFrame::Process`, the main view's): the BSP walk, each
   node's surfaces tested against `BspClipper`'s occlusion grid, the actors' proxies and the
-  portals. With the views through portals', the walks take 36.4, the grid's stages 16.5 of it:
-  its rows filled 6.7 (12.5 before the row ends were batched), the boxes tested 4.7
-  (`IsAABBVisible`), the polygons clipped 3.2 and set up for the rows 1.9.
-- **Drawing what is visible 27.5** (`VisibleFrame::Draw`): the views through portals, the sky's
-  and the mirrors', 8.1 with their own walks; the opaque actors 9.9, the translucent 5.8, the
-  BSP's opaque surfaces 3.7; the meshes 10.3 of it in all (`VisibleMesh::DrawMesh`), the
-  surfaces handed to the device 2.2 and their light and fog maps 2.3.
-- **The tick 11.6** (`ULevel::Tick`): the actors' 11.1, the scripts' events 7.1 of it.
-- **The rest 11.9**: the actors filed into the BSP 3.3, the windows and the HUD drawn 2.3, the
+  portals. With the views through portals', the walks take 25.7 and the proxies 4.1 (the
+  level's actors gone through 1.7 of it, once a scene); in the walks the surfaces 14.6 -- the
+  grid's rows filled 5.8, the polygons clipped 3.3 and set up for the rows 2.0 --, the boxes
+  tested 4.7 (`IsAABBVisible`), the proxies split at the planes 1.5, the actors 0.9.
+- **Drawing what is visible 22.5** (`VisibleFrame::Draw`): the views through portals, the sky's
+  and the mirrors', 4.6 with their own walks; the opaque actors 10.3, the translucent 3.7 (the
+  bay's water stepped in it), the BSP's opaque surfaces 4.0; the meshes 10.7 of it in all
+  (`VisibleMesh::DrawMesh`): their vertices placed and their normals 2.0, their lights set up
+  0.8, the vertices lit 2.3, the faces 3.0 and handed to the device 2.0; the surfaces handed to
+  the device 2.4 and their light and fog maps 2.3.
+- **The tick 11.0** (`ULevel::Tick`): the actors' 10.5, the scripts' events 6.8 of it.
+- **The rest 10.8**: the actors filed into the BSP 2.3, the windows and the HUD drawn 2.0, the
   sound device's update 1.8, the lights' set-up 1.7, the present 1.2, the windows' tick 0.5,
-  the scripts' `PlayerCalcView` and `PreRender`, the input; the wait for the GPU none, 18.5
-  before `40116f32`.
+  the scripts' `PlayerCalcView` and `PreRender`, the input; the wait for the GPU none.
 
-The sampler ([measuring](#measuring)) had put the visibility pass at 44% of the frame, the
-draw at 32% and the tick at 17%, and shown none of the GPU's 18.5 ms.
+The sampler ([measuring](#measuring)) put the visibility pass at 37% of the frame, the draw at
+30% and the tick at 20%.
 
 ### The start
 
@@ -297,7 +315,10 @@ title runs slower while it is sampled; the shot comes 5 s after, at its own rate
 work it stretches far more than the rest, so a share of the samples is not a share of the
 time: the conversations' binding after a map's load some eightfold, libopenmpt's
 floating-point tables some sevenfold, a write to the disk of 0.4 s to 2.5 s. A phase's own
-time comes from a hook timing it.
+time comes from a hook timing it. Its 30 s take in the timeline's second `set` too, the start of
+the level being some 20 s past the launch: 2.3 s of `Engine::ObjectExec` going through every
+object, `dynamic_cast` most of it, which a report of the game leaves out (`Timeline::Run`'s
+samples). A leaf function that saves no return address shows as its caller.
 
 ## Gotchas
 
