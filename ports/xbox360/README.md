@@ -14,7 +14,7 @@ vulkan4xenon as on the desktop, its HUD too, or by the software device, and the 
 mix recorded on the console the desktop's; DXCapture's scripted runs show it as the desktop's runs
 of the same consoles do, but for the differences [Verified](#verified) names, each in
 [bugs.md](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md).
-Liberty Island draws at 20.6 frames a second, the engine's thread the limit, its meshes and some
+Liberty Island draws at 23.3 frames a second, the engine's thread the limit, its meshes and some
 of its passes over the actors worked out on the CPU's other five hardware threads, the Vulkan
 device on one of them ([Performance](#performance)); a save made there
 loads on the PC and
@@ -222,8 +222,12 @@ means in one build with each switched off by a word, the arguments 0.25 ms on Li
 Area 51's bunker, the casts 0.4 to 0.7 ms on the bunker and 0.2 on Hong Kong's market, none on
 the island, whose maps are rebuilt little; `1616933b` the visibility walk's geometry worked out
 ahead on the scene's workers (DXEngine `bd1f73fe`), the same way: Liberty Island 47.4 ms where
-50.8 without it, Area 51's bunker 33.2 where 36.0, Hong Kong's market 38.0 where 40.8. The stat
-line's frame is the mean of the 32 frames before the shot, which differs a
+50.8 without it, Area 51's bunker 33.2 where 36.0, Hong Kong's market 38.0 where 40.8;
+`f43ec30f` its results each in an entry of the node's own, a worker's writes the walk's reads,
+where a table of the visits' slots made before the workers began took the walk's thread 4 ms
+on the island, and the nodes the last walk visited next fetched into the cache as the walk goes
+(DXEngine `29ee7509`, `b8691c95`): the island 42.4 ms where 43.1 without the fetch and 50.9
+without the walk ahead, Area 51's bunker 31.1, Hong Kong's market 36.6. The stat line's frame is the mean of the 32 frames before the shot, which differs a
 millisecond either way from run to run: the frames' times from Unlock to Unlock, timed by a
 temporary hook in 300-frame windows, put Liberty Island at 51.6 to 52.2 ms at `58f17ba8`, where
 its actors' passes on the engine's thread alone gave 53.4 to 54.4, and at 51.2 to 52.0 at
@@ -246,6 +250,7 @@ its actors' passes on the engine's thread alone gave 53.4 to 54.4, and at 51.2 t
 | `0ab985e4` | 19.0 | 52.6 | 39.7 |
 | `08ad5a59` | 19.4 | 51.6 | 39.0 |
 | `1616933b` | 20.6 | 48.4 | 36.2 |
+| `f43ec30f` | 23.3 | 42.9 | 31.1 |
 
 Two more maps the same way, at each one's start by `--url`, the player taking no damage, the
 resident memory the title's after the map's collection, which since DXEngine `0df9f905` comes
@@ -271,6 +276,8 @@ within the load, before the game's spawn:
 | `15_Area51_Bunker` | `08ad5a59` | 28.9 | 34.6 | 28.3 | 286.0 MB |
 | `06_HongKong_WanChai_Market` | `1616933b` | 27.0 | 37.1 | 24.0 | 284.8 MB |
 | `15_Area51_Bunker` | `1616933b` | 29.7 | 33.7 | 25.6 | 286.0 MB |
+| `06_HongKong_WanChai_Market` | `f43ec30f` | 28.8 | 34.7 | 22.5 | 284.8 MB |
+| `15_Area51_Bunker` | `f43ec30f` | 34.8 | 28.7 | 22.4 | 286.0 MB |
 
 The render is the frame's drawing on the CPU, the visibility pass in it; the rest is the tick
 and the view. The engine runs on a thread of its own, the main thread waiting on it, and its
