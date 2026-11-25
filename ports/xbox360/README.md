@@ -14,7 +14,7 @@ vulkan4xenon as on the desktop, its HUD too, or by the software device, and the 
 mix recorded on the console the desktop's; DXCapture's scripted runs show it as the desktop's runs
 of the same consoles do, but for the differences [Verified](#verified) names, each in
 [bugs.md](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md).
-Liberty Island draws at 23.3 frames a second, the engine's thread the limit, its meshes and some
+Liberty Island draws at 25.1 frames a second, the engine's thread the limit, its meshes and some
 of its passes over the actors worked out on the CPU's other five hardware threads, the Vulkan
 device on one of them ([Performance](#performance)); a save made there
 loads on the PC and
@@ -227,7 +227,12 @@ ahead on the scene's workers (DXEngine `bd1f73fe`), the same way: Liberty Island
 where a table of the visits' slots made before the workers began took the walk's thread 4 ms
 on the island, and the nodes the last walk visited next fetched into the cache as the walk goes
 (DXEngine `29ee7509`, `b8691c95`): the island 42.4 ms where 43.1 without the fetch and 50.9
-without the walk ahead, Area 51's bunker 31.1, Hong Kong's market 36.6. The stat line's frame is the mean of the 32 frames before the shot, which differs a
+without the walk ahead, Area 51's bunker 31.1, Hong Kong's market 36.6; `7718fc79` the sky's
+surfaces' rows taken from the walk ahead and their spans appended to the sky's frame's, where each
+surface's spans were an array of their own, copied (DXEngine `50a10a7a`: the island 40.6 ms where
+42.4), and the sky's frame's grid filled from bits its spans mark, where they were sorted each
+frame, its walk taking the main frame's sky walk ahead, its spans 8 bytes and its grid made at its
+first set-up (`6b39f9ca`: the island 39.3 where 40.6, the market 35.7 where 36.5). The stat line's frame is the mean of the 32 frames before the shot, which differs a
 millisecond either way from run to run: the frames' times from Unlock to Unlock, timed by a
 temporary hook in 300-frame windows, put Liberty Island at 51.6 to 52.2 ms at `58f17ba8`, where
 its actors' passes on the engine's thread alone gave 53.4 to 54.4, and at 51.2 to 52.0 at
@@ -251,6 +256,7 @@ its actors' passes on the engine's thread alone gave 53.4 to 54.4, and at 51.2 t
 | `08ad5a59` | 19.4 | 51.6 | 39.0 |
 | `1616933b` | 20.6 | 48.4 | 36.2 |
 | `f43ec30f` | 23.3 | 42.9 | 31.1 |
+| `7718fc79` | 25.1 | 39.8 | 27.3 |
 
 Two more maps the same way, at each one's start by `--url`, the player taking no damage, the
 resident memory the title's after the map's collection, which since DXEngine `0df9f905` comes
@@ -278,6 +284,8 @@ within the load, before the game's spawn:
 | `15_Area51_Bunker` | `1616933b` | 29.7 | 33.7 | 25.6 | 286.0 MB |
 | `06_HongKong_WanChai_Market` | `f43ec30f` | 28.8 | 34.7 | 22.5 | 284.8 MB |
 | `15_Area51_Bunker` | `f43ec30f` | 34.8 | 28.7 | 22.4 | 286.0 MB |
+| `06_HongKong_WanChai_Market` | `7718fc79` | 28.8 | 34.7 | 21.7 | 284.4 MB |
+| `15_Area51_Bunker` | `7718fc79` | 34.1 | 29.4 | 22.0 | 285.5 MB |
 
 The render is the frame's drawing on the CPU, the visibility pass in it; the rest is the tick
 and the view. The engine runs on a thread of its own, the main thread waiting on it, and its
@@ -313,7 +321,11 @@ visibility pass the same to 0.1%. The grid's rows as bitmaps, a bit for each pix
 word, each test and fill taking a word at a time where the spans' loops take a span: the same
 answers as the spans' over 1.24 billion calls on the desktop, but Liberty Island 53.1 ms a frame
 where the spans' took 50.9, and Area 51's bunker 39.4 to 39.7 where 37.0 to 37.2, by 300-frame
-means in two builds alike but for it; the desktop 2.6% slower too.
+means in two builds alike but for it; the desktop 2.6% slower too. The opaque surfaces' draw
+fetching into the cache ahead of each surface, a stage at a time, its surface, its light map's
+index, texture, vertices and lights, and the light maps' lookup keeping the model's cache from
+one surface to the next: 41.0 ms on Liberty Island where 40.8 without, 36.6 on Hong Kong's
+market where 36.4, by 300-frame means in one build.
 
 ### Where a frame goes
 
