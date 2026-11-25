@@ -14,7 +14,7 @@ vulkan4xenon as on the desktop, its HUD too, or by the software device, and the 
 mix recorded on the console the desktop's; DXCapture's scripted runs show it as the desktop's runs
 of the same consoles do, but for the differences [Verified](#verified) names, each in
 [bugs.md](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md).
-Liberty Island draws at 19.0 frames a second, the engine's thread the limit, its meshes and some
+Liberty Island draws at 19.4 frames a second, the engine's thread the limit, its meshes and some
 of its passes over the actors worked out on the CPU's other five hardware threads, the Vulkan
 device on one of them ([Performance](#performance)); a save made there
 loads on the PC and
@@ -215,7 +215,12 @@ too 15.4, 65.0 and 49.5, as `bc33442a`; `58f17ba8` the level's lights, its ambie
 and its brushes found in runs of its actors on the scene's workers (DXEngine `8acd6a1a`,
 `a59a944f`, `6adf54b8`) and a wet texture's texels shifted eight at a time (`eeed0082`);
 `0ab985e4` the scene's workers four, on the other two cores, the engine's core left to its
-thread. The stat line's frame is the mean of the 32 frames before the shot, which differs a
+thread; `08ad5a59` an event's arguments on its caller's stack (DXEngine `319f3ddc`), and the
+light maps' casts between the integer and floating-point registers made by tables and stored a
+run at a time before any is read back (`f5a6ff38`, DXEngine-xbox360 `08ad5a59`): by 300-frame
+means in one build with each switched off by a word, the arguments 0.25 ms on Liberty Island and
+Area 51's bunker, the casts 0.4 to 0.7 ms on the bunker and 0.2 on Hong Kong's market, none on
+the island, whose maps are rebuilt little. The stat line's frame is the mean of the 32 frames before the shot, which differs a
 millisecond either way from run to run: the frames' times from Unlock to Unlock, timed by a
 temporary hook in 300-frame windows, put Liberty Island at 51.6 to 52.2 ms at `58f17ba8`, where
 its actors' passes on the engine's thread alone gave 53.4 to 54.4, and at 51.2 to 52.0 at
@@ -236,6 +241,7 @@ its actors' passes on the engine's thread alone gave 53.4 to 54.4, and at 51.2 t
 | `0f543ec4` | 17.9 | 56.0 | 42.1 |
 | `58f17ba8` | 18.9 | 53.0 | 40.2 |
 | `0ab985e4` | 19.0 | 52.6 | 39.7 |
+| `08ad5a59` | 19.4 | 51.6 | 39.0 |
 
 Two more maps the same way, at each one's start by `--url`, the player taking no damage, the
 resident memory the title's after the map's collection, which since DXEngine `0df9f905` comes
@@ -257,6 +263,8 @@ within the load, before the game's spawn:
 | `15_Area51_Bunker` | `58f17ba8` | 26.4 | 37.9 | 30.3 | 286.0 MB |
 | `06_HongKong_WanChai_Market` | `0ab985e4` | 23.9 | 41.8 | 28.5 | 284.8 MB |
 | `15_Area51_Bunker` | `0ab985e4` | 28.5 | 35.1 | 28.7 | 286.0 MB |
+| `06_HongKong_WanChai_Market` | `08ad5a59` | 24.6 | 40.6 | 28.0 | 284.8 MB |
+| `15_Area51_Bunker` | `08ad5a59` | 28.9 | 34.6 | 28.3 | 286.0 MB |
 
 The render is the frame's drawing on the CPU, the visibility pass in it; the rest is the tick
 and the view. The engine runs on a thread of its own, the main thread waiting on it, and its
@@ -288,7 +296,11 @@ merge at the row's end, the row's spans read before any is written, where a span
 and the next span read from the same few bytes waited on the store: 0.086 us a call where the
 loop that fills a gap at a time takes 0.067, timed by the time base over some 44,000 calls a
 frame. The grid's rows fetched four ahead in the boxes' and the polygons' row loops: the
-visibility pass the same to 0.1%.
+visibility pass the same to 0.1%. The grid's rows as bitmaps, a bit for each pixel, 64 to a
+word, each test and fill taking a word at a time where the spans' loops take a span: the same
+answers as the spans' over 1.24 billion calls on the desktop, but Liberty Island 53.1 ms a frame
+where the spans' took 50.9, and Area 51's bunker 39.4 to 39.7 where 37.0 to 37.2, by 300-frame
+means in two builds alike but for it; the desktop 2.6% slower too.
 
 ### Where a frame goes
 
@@ -326,6 +338,23 @@ At `83db081a`, the means of 1,500 frames by temporary hooks: the BSP's opaque su
 (`FinishMeshes` waits 0.02 ms); the meshes' set-up before that 0.9 ms, the opaque actors and the
 translucent after 5.5; the device thread works 6.0 ms a frame, and Unlock waits 0.46 ms for the
 frame's last draws.
+
+At `67ae1911` (the merge of DXEngine `319f3ddc`) and `08ad5a59`, the means of 300 frames by
+temporary hooks, ms a frame on Liberty Island, Area 51's bunker and Hong Kong's market:
+
+- **The walk's polygons** (`BspClipper::DrawPolygon`), 2,218 a frame on the island of 5.2
+  points, 416 of them clipped, 35,500 rows: transformed with their distances to the planes
+  2.55, clipped 0.39, projected with their edges set up 1.50, their rows' ends 2.44, the rows
+  given to the grid 2.94; on the bunker 2.01, 0.45, 0.88, 1.84 and 2.11. All but the grid's
+  read the view alone.
+- **The walk's boxes** (`IsAABBVisible`), 2,650 a frame on the island: the frustum's test
+  0.95, the corners projected 1.93, their rows tested against the grid 1.51, 316,000 rows a
+  frame; on the bunker 0.48, 0.65 and 0.93.
+- **The nodes** the walk visits against those whose box the frustum holds: 3,180 of 8,540 on
+  the island, 1,350 of 6,040 on the bunker, 990 of 10,800 on the market.
+- **The light maps** (`LightSystem::GetLightmap`) before `f5a6ff38`: 1.9, 3.8 and 3.4 in all,
+  their rebuilds 0.35, 2.6 and 1.5 (4, 2 and 8 a frame), their pages written 0.12, 0.8 and 1.3,
+  the rest finding each surface's map and its lights, 640, 250 and 180 a frame.
 
 ### The start
 
