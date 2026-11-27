@@ -14,7 +14,7 @@ vulkan4xenon as on the desktop, its HUD too, or by the software device, and the 
 mix recorded on the console the desktop's; DXCapture's scripted runs show it as the desktop's runs
 of the same consoles do, but for the differences [Verified](#verified) names, each in
 [bugs.md](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md).
-Liberty Island draws at 25.1 frames a second, the engine's thread the limit, its meshes and some
+Liberty Island draws at some 25 frames a second (24.8 to 25.1 over runs), the engine's thread the limit, its meshes and some
 of its passes over the actors worked out on the CPU's other five hardware threads, the Vulkan
 device on one of them ([Performance](#performance)); a save made there
 loads on the PC and
@@ -232,7 +232,13 @@ surfaces' rows taken from the walk ahead and their spans appended to the sky's f
 surface's spans were an array of their own, copied (DXEngine `50a10a7a`: the island 40.6 ms where
 42.4), and the sky's frame's grid filled from bits its spans mark, where they were sorted each
 frame, its walk taking the main frame's sky walk ahead, its spans 8 bytes and its grid made at its
-first set-up (`6b39f9ca`: the island 39.3 where 40.6, the market 35.7 where 36.5). The stat line's frame is the mean of the 32 frames before the shot, which differs a
+first set-up (`6b39f9ca`: the island 39.3 where 40.6, the market 35.7 where 36.5); `a3cb0cc7`
+the light maps kept as their pages' texels alone and their static parts as bytes (DXEngine
+`26cb1e38`), the GPU's memory in blocks of 8 MB (`e187aa12`), a light map's lookup reading each
+light's flags as its check takes them once a frame (`50de2372`: the lookups 1.67 ms where 2.05)
+and an occlusion proxy's mesh box kept while what it is made from stands still (`cfaeeed8`: the
+proxies' rectangles 0.50 where 0.78), each part timed by temporary hooks in 300-frame means, the
+frame from Unlock to Unlock 38.1 to 39.3 ms over the runs, where 38.9 to 39.8 before. The stat line's frame is the mean of the 32 frames before the shot, which differs a
 millisecond either way from run to run: the frames' times from Unlock to Unlock, timed by a
 temporary hook in 300-frame windows, put Liberty Island at 51.6 to 52.2 ms at `58f17ba8`, where
 its actors' passes on the engine's thread alone gave 53.4 to 54.4, and at 51.2 to 52.0 at
@@ -257,6 +263,7 @@ its actors' passes on the engine's thread alone gave 53.4 to 54.4, and at 51.2 t
 | `1616933b` | 20.6 | 48.4 | 36.2 |
 | `f43ec30f` | 23.3 | 42.9 | 31.1 |
 | `7718fc79` | 25.1 | 39.8 | 27.3 |
+| `a3cb0cc7` | 24.8 | 40.3 | 27.4 |
 
 Two more maps the same way, at each one's start by `--url`, the player taking no damage, the
 resident memory the title's after the map's collection, which since DXEngine `0df9f905` comes
@@ -286,6 +293,8 @@ within the load, before the game's spawn:
 | `15_Area51_Bunker` | `f43ec30f` | 34.8 | 28.7 | 22.4 | 286.0 MB |
 | `06_HongKong_WanChai_Market` | `7718fc79` | 28.8 | 34.7 | 21.7 | 284.4 MB |
 | `15_Area51_Bunker` | `7718fc79` | 34.1 | 29.4 | 22.0 | 285.5 MB |
+| `06_HongKong_WanChai_Market` | `a3cb0cc7` | 29.1 | 34.4 | 21.6 | -- |
+| `15_Area51_Bunker` | `a3cb0cc7` | 34.5 | 29.0 | 21.7 | -- |
 
 The render is the frame's drawing on the CPU, the visibility pass in it; the rest is the tick
 and the view. The engine runs on a thread of its own, the main thread waiting on it, and its
