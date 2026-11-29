@@ -14,7 +14,7 @@ vulkan4xenon as on the desktop, its HUD too, or by the software device, and the 
 mix recorded on the console the desktop's; DXCapture's scripted runs show it as the desktop's runs
 of the same consoles do, but for the differences [Verified](#verified) names, each in
 [bugs.md](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md).
-Liberty Island draws at some 25 frames a second (24.8 to 25.1 over runs), the engine's thread the limit, its meshes and some
+Liberty Island draws at some 26 frames a second (25.8), the engine's thread the limit, its meshes and some
 of its passes over the actors worked out on the CPU's other five hardware threads, the Vulkan
 device on one of them ([Performance](#performance)); a save made there
 loads on the PC and
@@ -238,7 +238,11 @@ the light maps kept as their pages' texels alone and their static parts as bytes
 light's flags as its check takes them once a frame (`50de2372`: the lookups 1.67 ms where 2.05)
 and an occlusion proxy's mesh box kept while what it is made from stands still (`cfaeeed8`: the
 proxies' rectangles 0.50 where 0.78), each part timed by temporary hooks in 300-frame means, the
-frame from Unlock to Unlock 38.1 to 39.3 ms over the runs, where 38.9 to 39.8 before. The stat line's frame is the mean of the 32 frames before the shot, which differs a
+frame from Unlock to Unlock 38.1 to 39.3 ms over the runs, where 38.9 to 39.8 before; `3d9c7080`
+a mesh's faces gone through on the scene's workers with its vertices, the draw left the textures,
+the batches and the device (DXEngine `0b9aee7b`: the opaque actors' draw 1.6 ms on the island where
+3.5, 1.8 on the bunker where 5.0, 2.1 on the market where 3.7; the frame from Unlock to Unlock 37.1
+ms on the island, 33.4 on the market, 25.0 to 26.4 on the bunker). The stat line's frame is the mean of the 32 frames before the shot, which differs a
 millisecond either way from run to run: the frames' times from Unlock to Unlock, timed by a
 temporary hook in 300-frame windows, put Liberty Island at 51.6 to 52.2 ms at `58f17ba8`, where
 its actors' passes on the engine's thread alone gave 53.4 to 54.4, and at 51.2 to 52.0 at
@@ -264,6 +268,7 @@ its actors' passes on the engine's thread alone gave 53.4 to 54.4, and at 51.2 t
 | `f43ec30f` | 23.3 | 42.9 | 31.1 |
 | `7718fc79` | 25.1 | 39.8 | 27.3 |
 | `a3cb0cc7` | 24.8 | 40.3 | 27.4 |
+| `3d9c7080` | 25.8 | 38.8 | 26.0 |
 
 Two more maps the same way, at each one's start by `--url`, the player taking no damage, the
 resident memory the title's after the map's collection, which since DXEngine `0df9f905` comes
@@ -295,6 +300,8 @@ within the load, before the game's spawn:
 | `15_Area51_Bunker` | `7718fc79` | 34.1 | 29.4 | 22.0 | 285.5 MB |
 | `06_HongKong_WanChai_Market` | `a3cb0cc7` | 29.1 | 34.4 | 21.6 | -- |
 | `15_Area51_Bunker` | `a3cb0cc7` | 34.5 | 29.0 | 21.7 | -- |
+| `06_HongKong_WanChai_Market` | `3d9c7080` | 30.2 | 33.1 | 20.7 | -- |
+| `15_Area51_Bunker` | `3d9c7080` | 38.1 | 26.2 | 19.2 | -- |
 
 The render is the frame's drawing on the CPU, the visibility pass in it; the rest is the tick
 and the view. The engine runs on a thread of its own, the main thread waiting on it, and its
@@ -334,7 +341,19 @@ means in two builds alike but for it; the desktop 2.6% slower too. The opaque su
 fetching into the cache ahead of each surface, a stage at a time, its surface, its light map's
 index, texture, vertices and lights, and the light maps' lookup keeping the model's cache from
 one surface to the next: 41.0 ms on Liberty Island where 40.8 without, 36.6 on Hong Kong's
-market where 36.4, by 300-frame means in one build.
+market where 36.4, by 300-frame means in one build. The meshes' lights set up on the scene's
+workers, each actor's from the frame's lights and the BSP read alone, its lists the worker's own:
+the same set-up as the frame's thread's for 160,000 actors on the desktop, but Area 51's bunker
+28.1 ms where 28.1 without, the serial set-up's 0.15 ms taken back by the workers' longer mesh
+work; with each thread's lists `thread_local`, the title hung in its workers' barrier. The
+opaque surfaces' light maps looked up ahead in the draws' order and the builds they find due made
+on the scene's workers, each map into its own place: the page's bytes the same over 75,625 builds
+on the desktop, but the bunker 32.3 ms where 28.8 without and Hong Kong's market 39.0 where 33.4,
+two or eight maps a frame split over workers on cores' second hardware threads slower than the
+engine's thread building them alone, and the meshes' workers begun after them. A console preset
+of less to draw: detail textures, volumetric lighting, decals, coronas, the high-detail actors,
+moving lights and Medium texture detail, each off alone, Liberty Island within 0.7 ms of its
+37.1, the GPU's frame not the limit.
 
 ### Where a frame goes
 
