@@ -14,8 +14,8 @@ vulkan4xenon as on the desktop, its HUD too, or by the software device, and the 
 mix recorded on the console the desktop's; DXCapture's scripted runs show it as the desktop's runs
 of the same consoles do, but for the differences [Verified](#verified) names, each in
 [bugs.md](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md).
-Liberty Island draws at some 26 frames a second (25.8), the engine's thread the limit, its meshes and some
-of its passes over the actors worked out on the CPU's other five hardware threads, the Vulkan
+Liberty Island draws at some 26 frames a second (25.8), Hong Kong's market 30.2 and Area 51's
+bunker 38.1, the engine's thread the limit, its meshes and some of its passes over the actors worked out on the CPU's other five hardware threads, the Vulkan
 device on one of them ([Performance](#performance)); a save made there
 loads on the PC and
 the PC's there. DXLauncher's title starts there with no first run's pages, the game's profile
@@ -24,10 +24,12 @@ title, which hands back as it ends, and the launcher's next start records the ga
 wait on the game does on a desktop. Its pages are the console's: the big screen alone, the pad's
 hints from the first frame, no desktop, deleting for good, the game full screen, the settings cut
 to what the console can use, the mods dropped in `game:/Mods` each a switch on Home's Mods, and
-DXController always on. Played by hand, a new game started from the game's menu runs out of the
-title's memory as Liberty Island starts
-([ENG.62](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md#eng-the-engine-its-input-and-its-config));
-no sound has been listened to on the TV.
+DXController always on. A new game started from the game's menu plays the intro and Liberty Island
+within the title's memory by scripted runs, the owner's play of it due, and a long session into
+UNATCO HQ too
+([ENG.62, ENG.69](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md#eng-the-engine-its-input-and-its-config));
+the owner's play on the console found the pad's and the menus' defects bugs.md lists (ENG.70 to
+ENG.72, LUI.23); no sound has been listened to on the TV.
 
 ## Build and run
 
@@ -189,7 +191,8 @@ Read over xbdm (`tools/xbdm.py info`) on the owner's console:
 | Home's Play by the script, the engine's title playing a 30 s timeline, then the launcher's title again | Home, the game handed over, its timeline's exit, the hand-back "0, cleanly", Home again with "ended cleanly" and the game's time, the script's second half on the second start; in the game, DXController's root window (`ControllerRootWindow`, its 38 places to move between) and the pad active, the mod's `DeusEx.u` made on the console by the launcher's patch (`game:/DXLauncher/data/dxcontroller/`) |
 | DXLauncher's first start with no `game:/DXLauncher` (moved aside) | the profile made from `game:/Game` at once, its save copied, Home with no first run's pages; Home's ten buttons on the screen |
 | Multiplayer by a UI script | the servers of 333networks' master and of the local network listed, 7 answering, sorted by ping; none joined |
-| A new game from the game's menu, by hand with the pad, after DXLauncher's Play | the menus worked by the pad in DXController's mode, XAM's keyboard taking the new game's name; the intro, then Liberty Island, where the title ran out of memory (ENG.62); the engine's hand-back, status 1, and DXLauncher's next start on Recovery with the engine's error, `std::bad_alloc`, which Home's last run then shows |
+| A new game from the game's menu, by hand with the pad, after DXLauncher's Play | the menus worked by the pad in DXController's mode, XAM's keyboard taking the new game's name; the intro, Liberty Island played through its fight and into UNATCO HQ, where the title ran out of memory after half an hour of play (ENG.69, the decoded speech since held to 8 MB, the play again due); a run out of memory ends in the engine's hand-back, status 1, and DXLauncher's next start on Recovery with the engine's error, `std::bad_alloc`, which Home's last run then shows |
+| `PlayMemConsole`'s session (DXCAP_CONFIG `Session=True`) with DXController as DXLauncher wires it: a new game through the intro, Liberty Island toured, a quick save and load, toured again, UNATCO HQ held 300 s | within the title's memory, never under 45 MB free, HQ some 100 MB free (ENG.69) |
 | Hotel Carone in `game:/Mods`, its switch on Mods by a UI script, then off | its profile made at once from the game and the mod, Home with "Mod: HotelCarone"; DXController held off there (a mod's profile); off, `default` again; Settings' Launcher page with no engine or game's folder row |
 
 ## Performance

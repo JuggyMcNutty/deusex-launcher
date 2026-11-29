@@ -22,9 +22,11 @@ DXLauncher is part of
 AI assistance.
 
 **Status**: the launcher and the engine run on the console, and the game
-plays on Vulkan at 720p, at 9.3 frames a second on Liberty Island
-([performance](ports/xbox360/README.md#performance)); a new game started from
-the game's menu runs out of the console's memory as Liberty Island starts
+plays on Vulkan at 720p, at some 26 frames a second on Liberty Island, 30 on
+Hong Kong's market and 38 in Area 51's bunker
+([performance](ports/xbox360/README.md#performance)); a new game from the
+game's menu plays through the intro and explores Liberty Island within the
+console's memory by scripted runs, the owner's play of it due
 ([ENG.62](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md#eng-the-engine-its-input-and-its-config)),
 and the game has not been played through
 ([the port](ports/xbox360/README.md#status)).
