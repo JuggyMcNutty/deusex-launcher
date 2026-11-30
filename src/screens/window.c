@@ -912,6 +912,12 @@ static int open_window(dxl_window *w, dxl_run *r) {
     /* launcher.ini's RenderDriver, else SDL_RENDER_DRIVER's or SDL's own
      * choice; the software renderer when none starts. */
     const char *driver = dxl_ini_get(r->session.ini, "Launcher", "RenderDriver");
+    /* The software renderer, asked for, draws into the window's own
+     * framebuffer, not through a GPU renderer SDL would make behind it
+     * ("framebuffer acceleration"): it is chosen where the GPU's will not
+     * do. */
+    if (driver && !SDL_strcasecmp(driver, SDL_SOFTWARE_RENDERER))
+        SDL_SetHint(SDL_HINT_FRAMEBUFFER_ACCELERATION, "0");
     w->renderer = SDL_CreateRenderer(w->window, driver && *driver ? driver : NULL);
     if (!w->renderer && driver && *driver) {
         dxl_log("no %s renderer (%s)", driver, SDL_GetError());

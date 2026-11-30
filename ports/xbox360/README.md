@@ -29,7 +29,7 @@ within the title's memory by scripted runs, the owner's play of it due, and a lo
 UNATCO HQ too
 ([ENG.62, ENG.69](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md#eng-the-engine-its-input-and-its-config));
 the owner's play on the console found the pad's and the menus' defects bugs.md lists (ENG.70 to
-ENG.72, LUI.24); no sound has been listened to on the TV.
+ENG.72); no sound has been listened to on the TV.
 
 ## Build and run
 
@@ -55,7 +55,15 @@ scripts/dx.sh run    xbox360          # start the engine there, its log here unt
   GPU layer, both built static into `deps/prefix/xbox360`. SDL-xenon has no video driver: the
   port's own, [`sdl3/SDL_xenonvideo.c`](sdl3/SDL_xenonvideo.c), is built into it as SDL's private
   driver, one window the console's 1280x720 screen, SDL's framebuffer shown through xsdk's present
-  and Vulkan's surface made by vulkan4xenon's `VK_KHR_display`.
+  and Vulkan's surface made by vulkan4xenon's `VK_KHR_display`. SDL's Vulkan renderer is built in,
+  on vulkan4xenon, which DXLauncher draws its pages with: SDL's options offer Vulkan to the
+  desktops alone, so `port.sh` gives its build config Vulkan and the renderer
+  ([`sdl3/sdl3.cmake`](sdl3/sdl3.cmake)); the renderer's shaders are the port's, GLSL that xost
+  takes ([`sdl3/vulkan/`](sdl3/vulkan), made again by
+  [`tools/sdl_vulkan_shaders.sh`](tools/sdl_vulkan_shaders.sh)), as xost refuses SDL's own; and
+  [`sdl3/patches/`](sdl3/patches), applied to a copy of SDL-xenon's checkout, ask the surface for
+  the swapchain it offers and destroy the old swapchain before making one again, as vulkan4xenon
+  takes one at a time.
 
 [`toolchain.cmake`](toolchain.cmake) is
 [xsdk's own toolchain file](https://github.com/xenosworks/xsdk/blob/9e6de98f6b5d737bce0fecd2864edae94bdd2637/cmake/xsdk.cmake),
@@ -148,7 +156,7 @@ may meet them:
 | `dxl-shots` at the console's one size, 1280x720 on the big screen | | `tools/shots.c`, `tests/CMakeLists.txt` |
 | The settings cut to what the console can use: no Keyboard & mouse page, vertical sync, HDR, GPU, pad switch, next run without the pad, launcher's renderer or render scale; Vulkan and Software the renderers; the probe answered in-process; anti-aliasing Off by default | `src/platform/xbox360/process.c` (`--probe --ini`) | `src/core/settings_table.c` (the rows, the presets), `src/screens/{settings,recovery}.c`, `shell.h` (the key rows' capture gone), `data/renderers.ini`, `data/engine-settings.json.default`, `tools/shots.c` (no keys scene), `docs/LAUNCHER.md`; `tests/test_{settings,renderers,ui_scripts}.c`, the `settings_roundtrip` UI script |
 | The console's words: Welcome, the finder's places and About | | `src/screens/{firstrun,about}.c`, `docs/LAUNCHER.md` (the opening, the folders, the finder's places, the game handed over) |
-| The Controller page drawn on the CPU at a few frames a second where it was some 3: the pad's model, two thousand triangles SDL's software renderer took some 190 ms a frame to fill, drawn into a picture kept while it holds still and that picture copied each frame; and held still at rest, no sway, so the page is drawn again only as a stick, trigger or button moves ([LUI.23](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md#lui-the-launchers-screens-and-ui-kit)) | | `src/ui/pad3d.{c,h}` (the kept picture, every port's), `src/ui/kit.c`, `src/screens/controller.c` and `ports/xbox360/port.cmake` (`DXL_PAD_STILL`) |
+| DXLauncher's pages drawn on the GPU, SDL's Vulkan renderer on vulkan4xenon, some 16 ms a frame where SDL's software renderer took 200 to 300; the GPU let go as the game is handed over and taken again at the hand-back ([LUI.24](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md#lui-the-launchers-screens-and-ui-kit)); launcher.ini's `[Launcher]` `RenderDriver=software` the CPU's, which draws into the window's own framebuffer. The Controller page's pad model kept as a picture while it holds still, and held still at rest, as the CPU draws it ([LUI.23](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md#lui-the-launchers-screens-and-ui-kit)) | `ports/xbox360/sdl3/` (the build, the shaders, the patches), `ports/xbox360/port.sh`, `src/platform/xbox360/startup.c` (vulkan4xenon linked in) | `ports/xbox360/port.cmake`, `src/screens/window.c` (no GPU renderer behind the software one), `src/ui/pad3d.{c,h}`, `src/ui/kit.c`, `src/screens/controller.c` (`DXL_PAD_STILL`) |
 | The console's places fixed: the game's profile made from `game:/Game` at the first start, no first run's pages, no game's folder or engine to choose, the one page left saying where the game goes (`DXL_GAME_FOLDER`); the mods in `game:/Mods`, which deploy makes, each a switch on Home's Mods, a mod's profile made at its first switch (`DXL_MODS_FOLDER`); DXController always on, its row held on, no mapping wizard (`DXL_DXC_ALWAYS`) | `ports/xbox360/port.cmake` (the three), `port.sh` (Mods made), `tools/xbdm.py` (`mv`) | `src/app/run.c` (`first_run`), `src/app/session.c` (the mods folder), `src/core/dxcontroller.c`, `src/core/settings_table.c` (no engine or game's folder row), `src/screens/{firstrun,home,mods,controller,shell}.c`, `shell.h` (`dxl_shell_make_now`), `docs/LAUNCHER.md` |
 
 ## The device, as measured
@@ -189,6 +197,7 @@ Read over xbdm (`tools/xbdm.py info`) on the owner's console:
 | DXLauncher's title: `--game=game:/Game --import`, then `--play` with `DXL_ENGINE_ARGS=--timeline=` a 30 s timeline's | the profile made from `game:/Game`, its save among it; then the launcher, the engine and the launcher in turn: the game handed over, its timeline's exit, the hand-back "0, cleanly", `LastRun.ini` written clean, `Running.ini` and the note gone, the dashboard back |
 | A game DXLauncher handed over, ended from the PC by another title's start (no hand-back), then DXLauncher started | Recovery: "The last run did not end cleanly", the end of the engine's log (kept from `DXEngine.log`), its pad found ("DXController: the Xbox360 pad active") |
 | DXLauncher's pages, driven by a UI script (`DXL_UI_SCRIPT` by `DXLauncher.args`' `--env=`), each shot as a PNG | the big screen at 720p, the pad's hints from the first frame; Home with the profile, its save's snapshot; Settings' seven pages, no vertical sync, HDR, GPU or Keyboard & mouse, Vulkan the renderer; the Controller page naming the console's pad, "Xbox 360 Controller, SDL's mapping"; About with `game:/DXLauncher`'s folders |
+| DXLauncher on SDL's Vulkan renderer, its pages by UI scripts, Play and the hand-back | its pages as the software renderer draws them, on the TV; the Controller page 2.6 ms a frame to draw and 13 to present, a virtual pad's stick swept; Play handing the GPU to the engine, which takes it, the engine's end handing back, the launcher's Home on the GPU again and Play again |
 | Home's Play by the script, the engine's title playing a 30 s timeline, then the launcher's title again | Home, the game handed over, its timeline's exit, the hand-back "0, cleanly", Home again with "ended cleanly" and the game's time, the script's second half on the second start; in the game, DXController's root window (`ControllerRootWindow`, its 38 places to move between) and the pad active, the mod's `DeusEx.u` made on the console by the launcher's patch (`game:/DXLauncher/data/dxcontroller/`) |
 | DXLauncher's first start with no `game:/DXLauncher` (moved aside) | the profile made from `game:/Game` at once, its save copied, Home with no first run's pages; Home's ten buttons on the screen |
 | Multiplayer by a UI script | the servers of 333networks' master and of the local network listed, 7 answering, sorted by ping; none joined |

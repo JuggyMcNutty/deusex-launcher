@@ -19,9 +19,14 @@ set(DXL_PORT_SDL3_PREFIX "${X360_PREFIX}")
 set(DXL_PORT_DEPS_C_FLAGS "-mcpu=cell -fno-pic -mstrict-align")
 add_compile_options(-mstrict-align)
 # Threads, sockets and the C library's calls are xsdk's, which its toolchain
-# links into every title, and newlib's maths: no vulkan4xenon, which
-# SDL-xenon's driver reaches only where a title links it (the engine).
-set(DXL_PORT_SYSTEM_LIBS m)
+# links into every title, and newlib's maths; and vulkan4xenon, which SDL's
+# Vulkan renderer draws the launcher's pages with on the GPU, SDL's first
+# choice (port.sh's SDL, sdl3/; the strong reference in
+# src/platform/xbox360/startup.c links it in): some 16 ms a frame where SDL's
+# software renderer took 200 to 300 (bugs.md LUI.24). The software renderer
+# is SDL's fallback, and launcher.ini's [Launcher] RenderDriver=software
+# asks for it.
+set(DXL_PORT_SYSTEM_LIBS "${X360_PREFIX}/lib/libvulkan4xenon.a" m)
 # The Controller page's pad held still at rest, so the page is drawn again
 # only as something moves (src/screens/controller.c; bugs.md LUI.23)
 add_compile_definitions(DXL_PAD_STILL)

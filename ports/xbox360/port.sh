@@ -44,11 +44,12 @@ x360_paths() {
 
 # SDL-xenon, SDL 3.4.10 for xsdk, static, into deps/prefix/xbox360, with
 # this port's video driver first (sdl3/: the 720p display, vulkan4xenon's
-# surfaces, the software renderer's frames), SDL-xenon having none; again
+# surfaces, the software renderer's frames), SDL-xenon having none, and SDL's
+# Vulkan renderer on vulkan4xenon with the port's shaders (sdl3/sdl3.cmake); again
 # whenever it, the driver or the toolchain it is built with moves.
 x360_sdl3() {
     local driver
-    driver="$(cat "$PORT_DIR"/sdl3/* | sha256sum | cut -c1-12)"
+    driver="$(find "$PORT_DIR/sdl3" -type f -print0 | sort -z | xargs -0 cat | sha256sum | cut -c1-12)"
     local recipe="SDL-xenon $SDL_XENON_COMMIT, xsdk $XSDK_COMMIT, ${DX_XSDK_GCC##*/}, driver $driver"
     if [ "$(cat "$X360_PREFIX/.dx-sdl3" 2>/dev/null)" = "$recipe" ]; then
         say "SDL-xenon present: $X360_PREFIX"
@@ -56,10 +57,19 @@ x360_sdl3() {
     fi
     local b; b="$(mktemp -d)"
     say "building SDL-xenon ..."
-    cmake -S "$X360_SDL" -B "$b/build" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PORT_DIR/toolchain.cmake" \
+    # SDL-xenon as pinned, with the port's patches (sdl3/patches/) on a copy
+    # of it, the fetched checkout left as it is
+    cp -a "$X360_SDL" "$b/src"
+    local p
+    for p in "$PORT_DIR"/sdl3/patches/*.patch; do
+        [ -e "$p" ] || continue
+        git -C "$b/src" apply "$p" || die "SDL-xenon: $p does not apply"
+    done
+    cmake -S "$b/src" -B "$b/build" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PORT_DIR/toolchain.cmake" \
         -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$X360_PREFIX" -DCMAKE_INSTALL_LIBDIR=lib \
         -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_TEST_LIBRARY=OFF \
         -DSDL_VIDEO_DRIVER_PRIVATE=ON -DCMAKE_PROJECT_SDL3_INCLUDE="$PORT_DIR/sdl3/sdl3.cmake" \
+        -DSDL_VIDEO_VULKAN=ON -DSDL_VIDEO_RENDER_VULKAN=ON \
         >"$b/configure.log" 2>&1 || { tail -30 "$b/configure.log" >&2; die "SDL-xenon would not configure"; }
     cmake --build "$b/build" >"$b/build.log" 2>&1 || { tail -30 "$b/build.log" >&2; die "SDL-xenon would not build"; }
     cmake --install "$b/build" >/dev/null

@@ -1,0 +1,26 @@
+diff --git a/src/render/vulkan/SDL_render_vulkan.c b/src/render/vulkan/SDL_render_vulkan.c
+index 692dea7..f866c7e 100644
+--- a/src/render/vulkan/SDL_render_vulkan.c
++++ b/src/render/vulkan/SDL_render_vulkan.c
+@@ -2296,12 +2296,16 @@ static VkResult VULKAN_CreateSwapChain(SDL_Renderer *renderer, int w, int h)
+     swapchainCreateInfo.compositeAlpha = (renderer->window->flags & SDL_WINDOW_TRANSPARENT) ? (VkCompositeAlphaFlagBitsKHR)0 : VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+     swapchainCreateInfo.presentMode = presentMode;
+     swapchainCreateInfo.clipped = VK_TRUE;
+-    swapchainCreateInfo.oldSwapchain = rendererData->swapchain;
+-    result = vkCreateSwapchainKHR(rendererData->device, &swapchainCreateInfo, NULL, &rendererData->swapchain);
+-
+-    if (swapchainCreateInfo.oldSwapchain != VK_NULL_HANDLE) {
+-        vkDestroySwapchainKHR(rendererData->device, swapchainCreateInfo.oldSwapchain, NULL);
++    // The old swapchain destroyed before the new one is made, not handed over
++    // as oldSwapchain: a surface may take one swapchain at a time
++    // (vulkan4xenon's, the Xbox 360's, refuses a second and an oldSwapchain),
++    // and every image of it was let go above
++    if (rendererData->swapchain != VK_NULL_HANDLE) {
++        vkDestroySwapchainKHR(rendererData->device, rendererData->swapchain, NULL);
++        rendererData->swapchain = VK_NULL_HANDLE;
+     }
++    swapchainCreateInfo.oldSwapchain = VK_NULL_HANDLE;
++    result = vkCreateSwapchainKHR(rendererData->device, &swapchainCreateInfo, NULL, &rendererData->swapchain);
+ 
+     if (result != VK_SUCCESS) {
+         rendererData->swapchain = VK_NULL_HANDLE;
