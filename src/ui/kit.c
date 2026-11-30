@@ -1,6 +1,7 @@
 #include "ui/kit.h"
 #include "core/keys.h"
 #include "ui/draw.h"
+#include "ui/pad3d.h"
 #include "ui/text.h"
 
 #include <math.h>
@@ -154,6 +155,7 @@ void dxl_ui_detach(dxl_ui *ui) {
     ui->text_ready = ui->text_ready_now = ui->text_lost = 0;
     if (ui->backdrop) SDL_DestroyTexture(ui->backdrop);
     ui->backdrop = NULL;
+    dxl_pad3d_forget();
     dxl_text_flush(ui);
     if (ui->engine) TTF_DestroyRendererTextEngine(ui->engine);
     ui->engine = NULL;

@@ -3,7 +3,8 @@
  * a button down sinks and glows, a stick tilts, a trigger pulls. Each
  * part's triangles are moved as its control is, the whole turned by the
  * view, projected, culled, lit, sorted far to near and drawn in one
- * SDL_RenderGeometry, all on the CPU; where each control lands on the
+ * SDL_RenderGeometry, all on the CPU, into a picture kept while it holds
+ * still; where each control lands on the
  * screen is given back for the leader lines and the pointer.
  */
 #ifndef DXL_UI_PAD3D_H
@@ -28,9 +29,13 @@ typedef struct {
 
 /* The height of a box w across that the pad, fitted into it, fills both ways. */
 float dxl_pad3d_fit_height(float w);
-/* The pad fitted into r. */
+/* The pad fitted into r: drawn into a picture kept until what it shows
+ * changes -- the state, the box, the mesh, the theme -- and that picture
+ * copied each frame. */
 void dxl_pad3d_draw(dxl_ui *ui, const dxl_padmesh *m, dxl_rect r, const dxl_pad3d_state *st,
                     dxl_pad3d_spot spots[DXL_PADPART_COUNT]);
+/* The kept picture let go, before its renderer goes. */
+void dxl_pad3d_forget(void);
 /* The part whose spot holds the point, the smallest; -1 for none. */
 int dxl_pad3d_hit(const dxl_padmesh *m, const dxl_pad3d_spot spots[DXL_PADPART_COUNT], float x, float y);
 

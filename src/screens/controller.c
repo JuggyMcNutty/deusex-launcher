@@ -404,9 +404,15 @@ static void left_panel(dxl_shell *s, dxl_rect r, const pad_entry *pads, int n, i
         strip.y -= spare / 2;
     }
     /* The view: turned a little, swaying, dragged round, or by the right
-     * stick -- but under a test, whose stick is the model's. */
+     * stick -- but under a test, whose stick is the model's. A port that
+     * draws on the CPU alone holds it still (DXL_PAD_STILL: the Xbox 360's,
+     * bugs.md LUI.23), the page drawn again only as something moves. */
+#ifdef DXL_PAD_STILL
+    float sway = 0;
+#else
     float sway = ui->reduced_motion ? 0 : (float)sin(ui->now * 0.6) * 0.14f;
     if (!ui->reduced_motion) dxl_ui_animate(ui);
+#endif
     uint32_t model_id = dxl_ui_id(ui, testing ? "pad test model" : "pad model");
     int hits = dxl_ui_clickable(ui, model_id, in);
     if (ui->held == model_id) {

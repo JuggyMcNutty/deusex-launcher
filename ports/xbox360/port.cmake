@@ -22,6 +22,9 @@ add_compile_options(-mstrict-align)
 # links into every title, and newlib's maths: no vulkan4xenon, which
 # SDL-xenon's driver reaches only where a title links it (the engine).
 set(DXL_PORT_SYSTEM_LIBS m)
+# The Controller page's pad held still at rest, so the page is drawn again
+# only as something moves (src/screens/controller.c; bugs.md LUI.23)
+add_compile_definitions(DXL_PAD_STILL)
 # SQLite reads only Lutris' games database, which the console has none of:
 # no operating-system layer (cmake/sqlite.cmake).
 set(DXL_PORT_SQLITE_NO_OS ON)

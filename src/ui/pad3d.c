@@ -124,8 +124,8 @@ static int far_first(const void *a, const void *b) {
 
 float dxl_pad3d_fit_height(float w) { return w / (2 * EXTENT_X) * (2 * EXTENT_Y + 2 * DROP); }
 
-void dxl_pad3d_draw(dxl_ui *ui, const dxl_padmesh *m, dxl_rect r, const dxl_pad3d_state *st,
-                    dxl_pad3d_spot spots[DXL_PADPART_COUNT]) {
+static void draw_model(dxl_ui *ui, const dxl_padmesh *m, dxl_rect r, const dxl_pad3d_state *st,
+                       dxl_pad3d_spot spots[DXL_PADPART_COUNT]) {
     static face *faces;
     static SDL_Vertex *verts;
     static int room;
@@ -189,4 +189,87 @@ int dxl_pad3d_hit(const dxl_padmesh *m, const dxl_pad3d_spot spots[DXL_PADPART_C
         if (best < 0 || spots[p].r < spots[best].r) best = p;
     }
     return best;
+}
+
+/* The picture last drawn, kept while nothing it shows changes: the software
+ * renderer rasterises the model's two thousand triangles at some 190 ms a
+ * frame on the Xbox 360 (bugs.md LUI.23), a copy of the picture a fraction
+ * of that. What it shows: the model's state, its box in pixels, the mesh and
+ * the theme's colours, which light it. */
+static struct {
+    SDL_Texture     *tex;
+    SDL_Renderer    *renderer;
+    const dxl_padmesh *mesh;
+    int              mesh_count;
+    SDL_Rect         box;
+    dxl_pad3d_state  st;
+    dxl_theme        theme;
+    float            scale;
+    dxl_pad3d_spot   spots[DXL_PADPART_COUNT];
+} kept;
+
+/* A state's angles held to a thousandth of a radian, its sticks and
+ * triggers to a thousandth, so a sway's step below a pixel's change still
+ * draws, and noise far below it does not. */
+static dxl_pad3d_state rounded(const dxl_pad3d_state *st) {
+    dxl_pad3d_state r = *st;
+    float *f[] = { &r.yaw, &r.pitch, &r.lx, &r.ly, &r.rx, &r.ry, &r.lt, &r.rt };
+    for (size_t i = 0; i < sizeof f / sizeof *f; i++) *f[i] = roundf(*f[i] * 1000.0f) / 1000.0f;
+    return r;
+}
+
+void dxl_pad3d_forget(void) {
+    if (kept.tex) SDL_DestroyTexture(kept.tex);
+    memset(&kept, 0, sizeof kept);
+}
+
+void dxl_pad3d_draw(dxl_ui *ui, const dxl_padmesh *m, dxl_rect r, const dxl_pad3d_state *st,
+                    dxl_pad3d_spot spots[DXL_PADPART_COUNT]) {
+    /* The box in whole pixels, the picture drawn at its corner */
+    dxl_rect px = dxl_px(ui, r);
+    SDL_Rect box = { (int)floorf(px.x), (int)floorf(px.y), (int)ceilf(px.x + px.w) - (int)floorf(px.x),
+                     (int)ceilf(px.y + px.h) - (int)floorf(px.y) };
+    dxl_pad3d_state want = rounded(st);
+    if (box.w <= 0 || box.h <= 0) return;
+    if (kept.renderer != ui->renderer) dxl_pad3d_forget();
+    int same = kept.tex && kept.mesh == m && kept.mesh_count == m->count && kept.scale == ui->scale &&
+               !memcmp(&kept.box, &box, sizeof box) && !memcmp(&kept.st, &want, sizeof want) &&
+               !memcmp(&kept.theme, &ui->theme, sizeof kept.theme);
+    if (!same) {
+        if (!kept.tex || kept.box.w != box.w || kept.box.h != box.h) {
+            if (kept.tex) SDL_DestroyTexture(kept.tex);
+            kept.tex = SDL_CreateTexture(ui->renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, box.w, box.h);
+            if (kept.tex) SDL_SetTextureBlendMode(kept.tex, SDL_BLENDMODE_BLEND_PREMULTIPLIED);
+        }
+        SDL_Texture *was = SDL_GetRenderTarget(ui->renderer);
+        if (!kept.tex || !SDL_SetRenderTarget(ui->renderer, kept.tex)) {
+            /* No texture to draw into: the model as it is, each frame */
+            dxl_pad3d_forget();
+            draw_model(ui, m, r, st, spots);
+            return;
+        }
+        SDL_SetRenderDrawColor(ui->renderer, 0, 0, 0, 0);
+        SDL_RenderClear(ui->renderer);
+        /* The model drawn into the picture at its corner, as the box lies
+         * on the screen: the pixels moved by the box's corner */
+        dxl_rect moved = r;
+        moved.x -= box.x / ui->scale;
+        moved.y -= box.y / ui->scale;
+        draw_model(ui, m, moved, st, kept.spots);
+        SDL_SetRenderTarget(ui->renderer, was);
+        for (int p = 0; p < DXL_PADPART_COUNT; p++) {
+            kept.spots[p].x += box.x / ui->scale;
+            kept.spots[p].y += box.y / ui->scale;
+        }
+        kept.renderer = ui->renderer;
+        kept.mesh = m;
+        kept.mesh_count = m->count;
+        kept.box = box;
+        kept.st = want;
+        kept.theme = ui->theme;
+        kept.scale = ui->scale;
+    }
+    SDL_FRect dst = { (float)box.x, (float)box.y, (float)box.w, (float)box.h };
+    SDL_RenderTexture(ui->renderer, kept.tex, NULL, &dst);
+    memcpy(spots, kept.spots, sizeof kept.spots);
 }
