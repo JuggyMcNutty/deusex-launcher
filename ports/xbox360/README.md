@@ -63,7 +63,11 @@ scripts/dx.sh run    xbox360          # start the engine there, its log here unt
   [`tools/sdl_vulkan_shaders.sh`](tools/sdl_vulkan_shaders.sh)), as xost refuses SDL's own; and
   [`sdl3/patches/`](sdl3/patches), applied to a copy of SDL-xenon's checkout, ask the surface for
   the swapchain it offers and destroy the old swapchain before making one again, as vulkan4xenon
-  takes one at a time.
+  takes one at a time. vulkan4xenon is built from a copy of its checkout too, with the port's
+  patch ([`vulkan4xenon/patches/`](vulkan4xenon/patches)): a swapchain's image copied out to a
+  buffer, which `SDL_RenderReadPixels` asks and vulkan4xenon refuses
+  ([vulkan4xenon#1](https://github.com/xenosworks/vulkan4xenon/issues/1)), to be dropped once
+  it takes one.
 
 [`toolchain.cmake`](toolchain.cmake) is
 [xsdk's own toolchain file](https://github.com/xenosworks/xsdk/blob/9e6de98f6b5d737bce0fecd2864edae94bdd2637/cmake/xsdk.cmake),
@@ -207,7 +211,7 @@ Read over xbdm (`tools/xbdm.py info`) on the owner's console:
 | A new game from the game's menu, by hand with the pad, after DXLauncher's Play | the menus worked by the pad in DXController's mode, XAM's keyboard taking the new game's name; the intro, Liberty Island played through its fight and into UNATCO HQ, where the title ran out of memory after half an hour of play (ENG.69, the decoded speech since held to 8 MB, the play again due); a run out of memory ends in the engine's hand-back, status 1, and DXLauncher's next start on Recovery with the engine's error, `std::bad_alloc`, which Home's last run then shows |
 | `PlayMemConsole`'s session (DXCAP_CONFIG `Session=True`) with DXController as DXLauncher wires it: a new game through the intro, Liberty Island toured, a quick save and load, toured again, UNATCO HQ held 300 s | within the title's memory, never under 45 MB free, HQ some 100 MB free (ENG.69) |
 | Hotel Carone in `game:/Mods`, its switch on Mods by a UI script, then off | its profile made at once from the game and the mod, Home with "Mod: HotelCarone"; DXController held off there (a mod's profile); off, `default` again; Settings' Launcher page with no engine or game's folder row |
-| DXLauncher and DXEngine at deusex-launcher `c98c7c6` and DXEngine-xbox360 `c6533223`, by UI scripts: Home, Play, a 40 s timeline's game, the launcher again, quit; Settings' Graphics, Anti-aliasing pressed Right twice | the game handed over and handed back "0, cleanly", Home again with "ended cleanly", `launcher.log` holding the game's start and its end, the note gone, the dashboard back; the Vulkan renderer at each start; `Settings.json`'s `Antialias` `Off` before and after; xbdm's screenshot of Home after the game whole at 1280x720, the menu art sharp; a script's own `shot` no picture ([LUI.25](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md#lui-the-launchers-screens-and-ui-kit)) |
+| DXLauncher and DXEngine at deusex-launcher `c98c7c6` and DXEngine-xbox360 `c6533223`, by UI scripts: Home, Play, a 40 s timeline's game, the launcher again, quit; Settings' Graphics, Anti-aliasing pressed Right twice | the game handed over and handed back "0, cleanly", Home again with "ended cleanly", `launcher.log` holding the game's start and its end, the note gone, the dashboard back; the Vulkan renderer at each start; `Settings.json`'s `Antialias` `Off` before and after; the menu art sharp; a script's `shot` of Home before the game and after it, each the page as the TV has it, with the port's vulkan4xenon patch |
 
 ## Performance
 
@@ -416,7 +420,9 @@ can read it.
 - **What xsdk's present shows reaches no xbdm screenshot** (below): the port's SDL3 driver saves
   its window's frame as `shot.bmp` beside the title when a file `shot.request` is put there
   (`tools/xbdm.py put`), a development aid that shows DXLauncher's pages.
-- **xbdm's screenshot is the kernel's front buffer**: the Vulkan device's frames, which
-  vulkan4xenon's swapchain presents there, come out whole at 1280x720; what xsdk's own present
-  shows, the software device's frames and the server's screen, never reaches it, and xbdm reads
-  the kernel's buffer at 640x480, black or torn. The engine's own `shot` takes either device's.
+- **xbdm's screenshot is the kernel's front buffer**, 640x480, black or torn, for a title
+  started from the dashboard, DXLauncher's or the engine's, on either device; a title another
+  title started -- the engine DXLauncher hands the game to, DXLauncher at the hand-back -- comes
+  out whole at 1280x720 where vulkan4xenon's swapchain presents
+  ([xsdk#6](https://github.com/xenosworks/xsdk/issues/6)). The engine's own `shot` and a UI
+  script's take the frame whatever started the title.

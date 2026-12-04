@@ -70,7 +70,8 @@ under the zlib licence, with the third-party code it carries: the notices of eac
 `DXEngine-LICENSE.md` beside them. Its Vulkan is
 [vulkan4xenon](https://github.com/xenosworks/vulkan4xenon)'s, built into it, under the MIT
 licence (`licenses/vulkan4xenon-LICENSE.txt`, its notices in
-`licenses/vulkan4xenon-THIRD_PARTY_NOTICES.md`), and its SDL3 SDL-xenon with the port's driver,
+`licenses/vulkan4xenon-THIRD_PARTY_NOTICES.md`), with the port's patch to it,
+`ports/xbox360/vulkan4xenon/patches/`, under the same licence, and its SDL3 SDL-xenon with the port's driver,
 as the launcher's. Its sound is SDL3's: it carries no OpenAL Soft.
 
 ## DXController

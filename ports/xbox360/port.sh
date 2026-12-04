@@ -89,25 +89,39 @@ x360_sdl3() {
 # the library and they would clash; volk starts from v4x_vkGetInstanceProcAddr
 # instead, and every other entry point comes through it, as from a loader.
 x360_vulkan() {
-    local recipe="vulkan4xenon $VULKAN4XENON_COMMIT, xsdk $XSDK_COMMIT, ${DX_XSDK_GCC##*/}, v4x_ names"
+    # The patches (vulkan4xenon/patches/) with the recipe: a change of one builds it again
+    local patches
+    patches="$(find "$PORT_DIR/vulkan4xenon" -type f -print0 2>/dev/null | sort -z | xargs -0 -r cat | sha256sum | cut -c1-12)"
+    local recipe="vulkan4xenon $VULKAN4XENON_COMMIT, xsdk $XSDK_COMMIT, ${DX_XSDK_GCC##*/}, v4x_ names, patches $patches"
     if [ "$(cat "$X360_PREFIX/.dx-vulkan" 2>/dev/null)" = "$recipe" ]; then
         say "vulkan4xenon present: $X360_PREFIX"
         return 0
     fi
     say "building vulkan4xenon ..."
-    make -C "$X360_VULKAN" clean >/dev/null 2>&1 || true
-    make -C "$X360_VULKAN" -j"$(nproc)" XSDK="$DX_XSDK" TOOLCHAIN="$DX_XSDK_GCC/bin/powerpc-xsdk-elf-" \
-        build/libvulkan4xenon.a >"$X360_PREFIX/vulkan4xenon-build.log" 2>&1 ||
-        { tail -30 "$X360_PREFIX/vulkan4xenon-build.log" >&2; die "vulkan4xenon would not build"; }
     mkdir -p "$X360_PREFIX/lib" "$X360_PREFIX/include"
-    local tc="$DX_XSDK_GCC/bin/powerpc-xsdk-elf-" names="$X360_PREFIX/vulkan4xenon-names.txt"
-    "${tc}nm" -g --defined-only "$X360_VULKAN/build/libvulkan4xenon.a" |
-        awk 'NF == 3 && $3 ~ /^vk[A-Z]/ { print $3 " v4x_" $3 }' | sort -u > "$names"
-    grep -q '^vkGetInstanceProcAddr ' "$names" || die "vulkan4xenon defines no vkGetInstanceProcAddr"
-    "${tc}objcopy" --redefine-syms="$names" "$X360_VULKAN/build/libvulkan4xenon.a" "$X360_PREFIX/lib/libvulkan4xenon.a"
-    rm -f "$names"
+    # vulkan4xenon as pinned, with the port's patches (vulkan4xenon/patches/)
+    # on a copy of it, the fetched checkout left as it is; the copy removed
+    # however the build ends
+    (
+        b="$(mktemp -d)"
+        trap 'rm -rf "$b"' EXIT
+        cp -a "$X360_VULKAN" "$b/src"
+        for p in "$PORT_DIR"/vulkan4xenon/patches/*.patch; do
+            [ -e "$p" ] || continue
+            git -C "$b/src" apply "$p" || die "vulkan4xenon: $p does not apply"
+        done
+        make -C "$b/src" clean >/dev/null 2>&1 || true
+        make -C "$b/src" -j"$(nproc)" XSDK="$DX_XSDK" TOOLCHAIN="$DX_XSDK_GCC/bin/powerpc-xsdk-elf-" \
+            build/libvulkan4xenon.a >"$b/build.log" 2>&1 ||
+            { tail -30 "$b/build.log" >&2; die "vulkan4xenon would not build"; }
+        tc="$DX_XSDK_GCC/bin/powerpc-xsdk-elf-"
+        names="$b/names.txt"
+        "${tc}nm" -g --defined-only "$b/src/build/libvulkan4xenon.a" |
+            awk 'NF == 3 && $3 ~ /^vk[A-Z]/ { print $3 " v4x_" $3 }' | sort -u > "$names"
+        grep -q '^vkGetInstanceProcAddr ' "$names" || die "vulkan4xenon defines no vkGetInstanceProcAddr"
+        "${tc}objcopy" --redefine-syms="$names" "$b/src/build/libvulkan4xenon.a" "$X360_PREFIX/lib/libvulkan4xenon.a"
+    ) || exit 1
     cp -a "$X360_VULKAN/include/." "$X360_VULKAN/third_party/vulkan-headers/include/." "$X360_PREFIX/include/"
-    rm -f "$X360_PREFIX/vulkan4xenon-build.log"
     printf '%s\n' "$recipe" > "$X360_PREFIX/.dx-vulkan"
     say "vulkan4xenon built: $X360_PREFIX"
 }
