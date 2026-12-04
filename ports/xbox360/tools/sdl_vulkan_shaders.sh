@@ -20,7 +20,9 @@ out="$tmp/xenon_vulkan_shaders.h"
 for src in VULKAN_VertexShader.vert VULKAN_PixelShader_Colors.frag VULKAN_PixelShader_Textures.frag; do
     name="XENON_${src%.*}"
     name="${name/VULKAN_/}"
-    glslangValidator -V --quiet "$DIR/$src" -o "$tmp/$src.spv" >/dev/null
+    # glslang prints its errors on stdout: shown where it fails, else dropped
+    glslangValidator -V --quiet "$DIR/$src" -o "$tmp/$src.spv" >"$tmp/glslang.log" 2>&1 ||
+        { cat "$tmp/glslang.log" >&2; echo "error: $src did not compile" >&2; exit 1; }
     python3 -I - "$tmp/$src.spv" "$name" >> "$out" <<'PY'
 import struct, sys
 data = open(sys.argv[1], 'rb').read()

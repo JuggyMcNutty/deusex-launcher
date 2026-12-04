@@ -48,33 +48,37 @@ x360_paths() {
 # Vulkan renderer on vulkan4xenon with the port's shaders (sdl3/sdl3.cmake); again
 # whenever it, the driver or the toolchain it is built with moves.
 x360_sdl3() {
+    local flags=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_LIBDIR=lib
+        -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_TEST_LIBRARY=OFF
+        -DSDL_VIDEO_DRIVER_PRIVATE=ON -DSDL_VIDEO_VULKAN=ON -DSDL_VIDEO_RENDER_VULKAN=ON)
+    # The driver, the toolchain file and the flags: a change of any builds it again
     local driver
-    driver="$(find "$PORT_DIR/sdl3" -type f -print0 | sort -z | xargs -0 cat | sha256sum | cut -c1-12)"
-    local recipe="SDL-xenon $SDL_XENON_COMMIT, xsdk $XSDK_COMMIT, ${DX_XSDK_GCC##*/}, driver $driver"
+    driver="$({ find "$PORT_DIR/sdl3" -type f -print0 | sort -z | xargs -0 cat; cat "$PORT_DIR/toolchain.cmake"; } |
+        sha256sum | cut -c1-12)"
+    local recipe="SDL-xenon $SDL_XENON_COMMIT, xsdk $XSDK_COMMIT, ${DX_XSDK_GCC##*/}, driver $driver, ${flags[*]}"
     if [ "$(cat "$X360_PREFIX/.dx-sdl3" 2>/dev/null)" = "$recipe" ]; then
         say "SDL-xenon present: $X360_PREFIX"
         return 0
     fi
     local b; b="$(mktemp -d)"
     say "building SDL-xenon ..."
-    # SDL-xenon as pinned, with the port's patches (sdl3/patches/) on a copy
-    # of it, the fetched checkout left as it is
-    cp -a "$X360_SDL" "$b/src"
-    local p
-    for p in "$PORT_DIR"/sdl3/patches/*.patch; do
-        [ -e "$p" ] || continue
-        git -C "$b/src" apply "$p" || die "SDL-xenon: $p does not apply"
-    done
-    cmake -S "$b/src" -B "$b/build" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PORT_DIR/toolchain.cmake" \
-        -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$X360_PREFIX" -DCMAKE_INSTALL_LIBDIR=lib \
-        -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_TEST_LIBRARY=OFF \
-        -DSDL_VIDEO_DRIVER_PRIVATE=ON -DCMAKE_PROJECT_SDL3_INCLUDE="$PORT_DIR/sdl3/sdl3.cmake" \
-        -DSDL_VIDEO_VULKAN=ON -DSDL_VIDEO_RENDER_VULKAN=ON \
-        >"$b/configure.log" 2>&1 || { tail -30 "$b/configure.log" >&2; die "SDL-xenon would not configure"; }
-    cmake --build "$b/build" >"$b/build.log" 2>&1 || { tail -30 "$b/build.log" >&2; die "SDL-xenon would not build"; }
-    cmake --install "$b/build" >/dev/null
+    # In a subshell, so its copy of SDL and its build go whatever ends it
+    (
+        trap 'rm -rf "$b"' EXIT
+        # SDL-xenon as pinned, with the port's patches (sdl3/patches/) on a
+        # copy of it, the fetched checkout left as it is
+        cp -a "$X360_SDL" "$b/src"
+        for p in "$PORT_DIR"/sdl3/patches/*.patch; do
+            [ -e "$p" ] || continue
+            git -C "$b/src" apply "$p" || die "SDL-xenon: $p does not apply"
+        done
+        cmake -S "$b/src" -B "$b/build" "${flags[@]}" -DCMAKE_TOOLCHAIN_FILE="$PORT_DIR/toolchain.cmake" \
+            -DCMAKE_INSTALL_PREFIX="$X360_PREFIX" -DCMAKE_PROJECT_SDL3_INCLUDE="$PORT_DIR/sdl3/sdl3.cmake" \
+            >"$b/configure.log" 2>&1 || { tail -30 "$b/configure.log" >&2; die "SDL-xenon would not configure"; }
+        cmake --build "$b/build" >"$b/build.log" 2>&1 || { tail -30 "$b/build.log" >&2; die "SDL-xenon would not build"; }
+        cmake --install "$b/build" >/dev/null
+    )
     printf '%s\n' "$recipe" > "$X360_PREFIX/.dx-sdl3"
-    rm -rf "$b"
     say "SDL-xenon built: $X360_PREFIX"
 }
 
@@ -109,6 +113,9 @@ x360_vulkan() {
 }
 
 port_deps() {
+    # The launcher's vendored sources, which its xbox360 preset builds, and
+    # the host build's SDL3 for the tests
+    dx_fetch_src "$SRC/cmake/deps.lock" sdl3 freetype sdl3_ttf xmp_lite sqlite dxcontroller
     dx_fetch_xsdk "$XSDK_COMMIT"
     dx_fetch_git https://github.com/xenosworks/SDL-xenon.git "$SDL_XENON_COMMIT" "$X360_SDL"
     dx_fetch_git https://github.com/xenosworks/vulkan4xenon.git "$VULKAN4XENON_COMMIT" "$X360_VULKAN"
@@ -120,7 +127,8 @@ port_deps() {
 # In the app's licenses/, the notices of what DXEngine.xex carries besides
 # the engine's own (DXEngine-LICENSE.md): xsdk's, with the libxenon and
 # Xenia code its THIRD_PARTY_NOTICES.md names, vulkan4xenon's, SDL-xenon's,
-# and newlib's, the C library, from the toolchain's own source archive.
+# and newlib's, the C library, which the toolchain's prefix keeps
+# (dx_fetch_xsdk), else from its source archive.
 # libgcc and libstdc++ come under the GCC Runtime Library Exception, which
 # asks nothing of a program built with them.
 port_stage() {
@@ -132,7 +140,13 @@ port_stage() {
     cp "$X360_VULKAN/LICENSE" "$l/vulkan4xenon-LICENSE.txt"
     cp "$X360_VULKAN/THIRD_PARTY_NOTICES.md" "$l/vulkan4xenon-THIRD_PARTY_NOTICES.md"
     cp "$X360_SDL/LICENSE.txt" "$l/SDL-xenon-LICENSE.txt"
-    newlib="$(ls "$DX_XSDK_SRC"/newlib-*.tar.gz | head -n 1)"
+    if [ -f "$DX_XSDK_NEWLIB" ]; then
+        cp "$DX_XSDK_NEWLIB" "$l/newlib-COPYING.NEWLIB.txt"
+        return 0
+    fi
+    # A prefix built before it kept the notice: the archive
+    newlib="$(find "$DX_XSDK_SRC" -maxdepth 1 -name 'newlib-*.tar.gz' 2>/dev/null | sort | head -n 1 || true)"
+    [ -n "$newlib" ] || die "no newlib notice in ${DX_XSDK_GCC##*/}, nor its archive -- scripts/dx.sh deps xbox360"
     tar -xOzf "$newlib" "$(basename "$newlib" .tar.gz)/COPYING.NEWLIB" > "$l/newlib-COPYING.NEWLIB.txt" ||
         die "no COPYING.NEWLIB in $newlib"
 }
@@ -187,9 +201,10 @@ port_run() {
 # sampled over xbdm for <seconds> (30) from then (tools/xprof.py), its frame
 # shot after, and the title ended. The samples, their report against the
 # build's ELF and the shot land in build/xbox360/profile/<label>-*. The
-# engine's own DXEngine.args is the run's while it runs and put back after,
-# the timeline removed; the title is launched once the dashboard has run some
-# 45 s, and once only (README.md, Gotchas). PROFILE_ENV's NAME=VALUE words,
+# engine's own DXEngine.args is the run's while it runs and the staged one
+# put back after, the timeline removed, however the run ends; the title is
+# launched once the dashboard has run some 45 s, and once only (README.md,
+# Gotchas). PROFILE_ENV's NAME=VALUE words,
 # spaces between, are the engine's --env= words (README.md, Measuring).
 port_profile() {
     local secs="${1:-30}" label="${2:-profile}" map="${3:-01_NYC_UNATCOIsland}"
@@ -210,47 +225,61 @@ port_profile() {
     printf '%s\n' --no-launcher '--timeline=game:\profile.txt' "--ini=$prof\\DeusEx.ini" \
         "--userini=$prof\\User.ini" "--userdir=$prof\\engine" "--url=$map" ${envwords[@]+"${envwords[@]}"} \
         'game:\Game' > "$out/$label-DXEngine.args"
-    x360_xbdm get "$DEVICE_APPDIR\\DXEngine.args" "$out/$label-DXEngine.args.before" >/dev/null
-    x360_xbdm put "$out/$label-timeline.txt" "$DEVICE_APPDIR\\profile.txt" >/dev/null
-    x360_xbdm put "$out/$label-DXEngine.args" "$DEVICE_APPDIR\\DXEngine.args" >/dev/null
-    # A profile never played has no Settings.json yet: the launcher's
-    # defaults' (anti-aliasing Off), as its first Play writes, not the
-    # engine's own 4x multisampling, untried on the console
-    if ! x360_xbdm ls "$DEVICE_APPDIR\\DXLauncher\\config\\profiles\\default\\engine" 2>/dev/null | grep -q ' Settings\.json$'; then
-        x360_xbdm put "$APP/data/engine-settings.json.default" \
-            "$DEVICE_APPDIR\\DXLauncher\\config\\profiles\\default\\engine\\Settings.json" >/dev/null
-        say "the profile's Settings.json written from the launcher's defaults"
-    fi
-    (x360_xbdm ls "$shots" 2>/dev/null || true) | awk '{print $NF}' | sort > "$out/$label-shots.before"
-    local steady=0
-    for t in $(seq 1 90); do
-        case "$(x360_xbdm running 2>/dev/null || true)" in
-            *DXEngine*|*DXLauncher*|*lhelper*|'') steady=0 ;;
-            *) steady=$((steady + 1)) ;;
+    [ -f "$APP/DXEngine.args" ] || die "no $APP/DXEngine.args to put back after: scripts/dx.sh stage xbox360"
+    # From the first put on, the console is the run's: the trap puts the
+    # staged DXEngine.args back and takes the timeline away, whatever ends
+    # the run -- a failed put, a launch or a sampling that fails, Ctrl-C
+    (
+        restore() {
+            local rc=$?
+            trap - EXIT
+            x360_xbdm put "$APP/DXEngine.args" "$DEVICE_APPDIR\\DXEngine.args" >/dev/null 2>&1 ||
+                say "warning: the console's DXEngine.args not put back: scripts/dx.sh deploy xbox360 puts it"
+            x360_xbdm rm "$DEVICE_APPDIR\\profile.txt" >/dev/null 2>&1 || true
+            exit "$rc"
+        }
+        trap restore EXIT
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+        x360_xbdm put "$out/$label-timeline.txt" "$DEVICE_APPDIR\\profile.txt" >/dev/null
+        x360_xbdm put "$out/$label-DXEngine.args" "$DEVICE_APPDIR\\DXEngine.args" >/dev/null
+        # A profile never played has no Settings.json yet: the launcher's
+        # defaults' (anti-aliasing Off), as its first Play writes, not the
+        # engine's own 4x multisampling, untried on the console
+        if ! x360_xbdm ls "$DEVICE_APPDIR\\DXLauncher\\config\\profiles\\default\\engine" 2>/dev/null |
+                grep -q ' Settings\.json$'; then
+            x360_xbdm put "$APP/data/engine-settings.json.default" \
+                "$DEVICE_APPDIR\\DXLauncher\\config\\profiles\\default\\engine\\Settings.json" >/dev/null
+            say "the profile's Settings.json written from the launcher's defaults"
+        fi
+        (x360_xbdm ls "$shots" 2>/dev/null || true) | awk '{print $NF}' | sort > "$out/$label-shots.before"
+        local steady=0
+        for t in $(seq 1 90); do
+            case "$(x360_xbdm running 2>/dev/null || true)" in
+                *DXEngine*|*DXLauncher*|*lhelper*|'') steady=0 ;;
+                *) steady=$((steady + 1)) ;;
+            esac
+            [ "$steady" -ge 18 ] && break
+            sleep 2.5
+        done
+        x360_xbdm launch "$xex" >/dev/null
+        now=""
+        for t in $(seq 1 45); do
+            now="$(x360_xbdm running 2>/dev/null || true)"
+            case "$now" in *DXEngine*) break ;; esac
+            sleep 2
+        done
+        case "$now" in
+            *DXEngine*) ;;
+            *) die "the engine's title not running 90 s after its launch -- not launched again" ;;
         esac
-        [ "$steady" -ge 18 ] && break
-        sleep 2.5
-    done
-    x360_xbdm launch "$xex" >/dev/null
-    now=""
-    for t in $(seq 1 45); do
-        now="$(x360_xbdm running 2>/dev/null || true)"
-        case "$now" in *DXEngine*) break ;; esac
-        sleep 2
-    done
-    case "$now" in
-        *DXEngine*) ;;
-        *) x360_xbdm put "$out/$label-DXEngine.args.before" "$DEVICE_APPDIR\\DXEngine.args" >/dev/null
-           die "the engine's title not running 90 s after its launch -- not launched again" ;;
-    esac
-    sleep 60
-    python3 -I "$PORT_DIR/tools/xprof.py" sample "$DEVICE" "$secs" "$out/$label-samples.txt"
-    for t in $(seq 1 $((secs + 30))); do
-        x360_xbdm running 2>/dev/null | grep -q DXEngine || break
-        sleep 2
-    done
-    x360_xbdm put "$out/$label-DXEngine.args.before" "$DEVICE_APPDIR\\DXEngine.args" >/dev/null
-    x360_xbdm rm "$DEVICE_APPDIR\\profile.txt" >/dev/null 2>&1 || true
+        sleep 60
+        python3 -I "$PORT_DIR/tools/xprof.py" sample "$DEVICE" "$secs" "$out/$label-samples.txt"
+        for t in $(seq 1 $((secs + 30))); do
+            x360_xbdm running 2>/dev/null | grep -q DXEngine || break
+            sleep 2
+        done
+    )
     local shot
     shot="$(x360_xbdm ls "$shots" | awk '{print $NF}' | sort | comm -13 "$out/$label-shots.before" - | tail -1)"
     [ -z "$shot" ] || x360_xbdm get "$shots\\$shot" "$out/$label-frame.bmp" >/dev/null

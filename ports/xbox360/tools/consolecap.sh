@@ -57,6 +57,8 @@
 #                                     game:\<path>, brought back into the
 #                                     run's folder and taken away
 #   DEVICE=<host>                     the console, port.sh's DEVICE by default
+#   DEVICE_APPDIR=<folder>            the app's folder there as xbdm names
+#                                     it, port.sh's DEVICE_APPDIR by default
 #
 # The run's files go to the console's game:\dxcap, the engine's own
 # DXEngine.args beside its title is the run's while it runs and put back
@@ -81,7 +83,9 @@ CAP="$DX_ROOT/build/dxcap"
 DEVICE="${DEVICE:-$(sed -n 's/^DEVICE=\${DEVICE:-\(.*\)}$/\1/p' "$HERE/../port.sh")}"
 [ -n "$DEVICE" ] || die "which console? DEVICE=<its address>"
 XBDM=(python3 -I "$HERE/xbdm.py" --host "$DEVICE")
-APPDIR='Hdd:\Apps\DeusEx'
+# The app's folder: DEVICE_APPDIR, else port.sh's, where its deploy puts it
+APPDIR="${DEVICE_APPDIR:-$(sed -n "s/^DEVICE_APPDIR=\${DEVICE_APPDIR:-'\(.*\)'}$/\1/p" "$HERE/../port.sh")}"
+[ -n "$APPDIR" ] || die "which folder on the console? DEVICE_APPDIR=<it, as xbdm names it>"
 # Where a run's saves leave the console's own while it runs, and the list of
 # what DXCAP_PUT put there, both for clean when a run never finished
 ASIDE="$APPDIR\\Game\\Save.dxcap-aside"
@@ -120,6 +124,7 @@ cmd_clean() {
         x rm -r "$APPDIR\\dxcap"
         say "game:\\dxcap taken away"
     fi
+    local checked=1
     if [ -f "$args" ]; then
         now="$(mktemp)"
         x get "$APPDIR\\DXEngine.args" "$now" >/dev/null 2>&1 || : > "$now"
@@ -128,9 +133,15 @@ cmd_clean() {
             say "the engine's own DXEngine.args put back"
         fi
         rm -f "$now"
+    else
+        checked=0
     fi
     [ -z "$left" ] || say "what the run left in game:\\Game\\Save: $left/Save"
-    say "the console is clean"
+    if [ "$checked" = 1 ]; then
+        say "the console is clean"
+    else
+        say "the console is clean but for its DXEngine.args, not checked: none staged in $args (scripts/dx.sh stage xbox360)"
+    fi
 }
 
 mode=console
@@ -164,6 +175,8 @@ puts=() locals=()
 for kv in ${DXCAP_PUT:-}; do
     [[ "$kv" == ?*=?* ]] || die "DXCAP_PUT is \"<local>=<path> ...\", not $kv"
     l="${kv%%=*}" p="$(console_path "${kv#*=}")"
+    # A path of nothing (=/ or =\) would be the app's folder, taken away whole after the run
+    [ -n "${p//\\/}" ] || die "DXCAP_PUT: $kv puts nothing at a path of its own under game:\\"
     [ -e "$l" ] || die "no $l to put"
     puts+=("$p")
     locals+=("$l")
@@ -182,7 +195,7 @@ mkdir -p "$run/engine"
 # The run's ini: the game's, as dxcap.sh's make_ini makes a dxe run's, by the
 # console's paths; a dedicated server's with its actor first among the game
 # engine's ServerActors, as dxcap.sh's server_actor makes it
-python3 - "$GAME/System/DeusEx.ini" "$run/DeusEx.ini" "$mode" "$console" <<'EOF'
+python3 -I - "$GAME/System/DeusEx.ini" "$run/DeusEx.ini" "$mode" "$console" <<'EOF'
 import os, re, sys
 src, out, mode, console = sys.argv[1:]
 s = open(src, encoding='latin1', newline='').read()
@@ -409,7 +422,9 @@ for s in "$run"/engine-after/Screenshots/Shot*.bmp; do
     [ -f "$s" ] || continue
     mv "$s" "$run/"
     s="$run/${s##*/}"
-    python3 -c "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[2])" "$s" "${s%.bmp}.png" \
+    # Not -I, which leaves out the user's site-packages, where Pillow may be:
+    # -E and -P alone, the environment's and the current folder's paths ignored
+    python3 -E -P -c "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[2])" "$s" "${s%.bmp}.png" \
         2>/dev/null || true
     shots=$((shots + 1))
 done
@@ -426,7 +441,7 @@ if [ "${DXCAP_SOUND:-0}" = 1 ]; then
         # SDL's disk driver writes the device's frames as the engine's stream
         # gives them: stereo floats in the console's byte order, big endian,
         # at the ini's OutputRate. audio.wav is 16-bit, as sound.py reads it.
-        python3 - "$run/audio.raw" "$run/audio.wav" "$run/DeusEx.ini" <<'EOF'
+        python3 -I - "$run/audio.raw" "$run/audio.wav" "$run/DeusEx.ini" <<'EOF'
 import array, re, sys, wave
 raw, out, ini = sys.argv[1:]
 m = re.search(r'^OutputRate=(\d+)Hz', open(ini, encoding='latin1').read(), flags=re.M)

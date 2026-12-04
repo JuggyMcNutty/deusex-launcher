@@ -17,8 +17,9 @@ The port's deploy, run and log steps go through it (port.sh); it needs nothing b
     xbdm.py [--host H] launch <xex>               start a title, as the dashboard would
     xbdm.py [--host H] running                    the running title's path
     xbdm.py [--host H] wait <xex> [--timeout S]   until the title has started and ended
-    xbdm.py [--host H] tail <file> [--while <xex>] [--from-start]
-                                                  print a log's new lines while the title runs
+    xbdm.py [--host H] tail <file> [--while <xex>] [--from-start] [--start-timeout S]
+                                                  print a log's new lines while the title runs;
+                                                  an error if it has not started in S s (90)
     xbdm.py [--host H] shot <png>                 the kernel's front buffer, untiled: the dashboard,
                                                   a Vulkan title's frames, not xsdk's own present's
 
@@ -32,6 +33,7 @@ deleted: a file the local folder no longer holds stays. --only takes the local f
 folders named (each once), --exclude leaves out the files whose names match a shell pattern.
 """
 import argparse
+import contextlib
 import fnmatch
 import hashlib
 import os
@@ -43,6 +45,8 @@ import zlib
 
 PORT = 730
 MANIFEST = ".dx-manifest"
+TIMEOUT = 15            # seconds a command's answer may take
+RATE = 1 << 20          # bytes a second a file is given at the least, past TIMEOUT
 
 
 class XbdmError(Exception):
@@ -53,17 +57,14 @@ def console_path(p):
     return p.replace("/", "\\")
 
 
-def device_path(p):
-    """Hdd:\\a\\b as the kernel names it, which xbeinfo answers in."""
-    p = console_path(p)
-    drive, _, rest = p.partition(":")
-    devices = {"hdd": "\\Device\\Harddisk0\\Partition1", "game": None}
-    dev = devices.get(drive.lower())
-    return (dev + rest) if dev else p
+def drive_and_rest(p):
+    """A console path's drive (Hdd, Usb0, game, ...) and the rest after its colon."""
+    drive, colon, rest = console_path(p).partition(":")
+    return (drive, rest) if colon else ("", console_path(p))
 
 
 class Xbdm:
-    def __init__(self, host, timeout=15):
+    def __init__(self, host, timeout=TIMEOUT):
         self.host = host
         try:
             self.sock = socket.create_connection((host, PORT), timeout=timeout)
@@ -126,7 +127,19 @@ class Xbdm:
         if not status.startswith("203"):
             raise XbdmError(f"getfile: {status}")
         size = struct.unpack("<I", self.read_exact(4))[0]
-        return self.read_exact(size)
+        with self.time_for(size):
+            return self.read_exact(size)
+
+    @contextlib.contextmanager
+    def time_for(self, size):
+        """The socket's timeout, for the while, one a file of size bytes has
+        time for: a whole send is held to it (sendall), not each block."""
+        was = self.sock.gettimeout()
+        self.sock.settimeout(TIMEOUT + size / RATE)
+        try:
+            yield
+        finally:
+            self.sock.settimeout(was)
 
     def read_exact(self, n):
         chunks, left = [], n
@@ -143,8 +156,9 @@ class Xbdm:
         status = self.line()
         if not status.startswith("204"):
             raise XbdmError(f"sendfile {path}: {status}")
-        self.sock.sendall(data)
-        status = self.line()
+        with self.time_for(len(data)):
+            self.sock.sendall(data)
+            status = self.line()
         if not status.startswith("200"):
             raise XbdmError(f"sendfile {path}: {status}")
 
@@ -163,6 +177,11 @@ class Xbdm:
 
     def delete(self, path, recursive=False):
         path = console_path(path).rstrip("\\")
+        # Never a drive's root, nor a folder straight under it: a path that
+        # lost its last part (an empty name) would take everything there
+        drive, rest = drive_and_rest(path)
+        if recursive and (not drive or len([p for p in rest.split("\\") if p]) < 2):
+            raise XbdmError(f"rm -r {path}: not a drive's root, nor a folder of fewer than two parts")
         a = self.attributes(path)
         if a is None:
             raise XbdmError(f"no {path} on the console")
@@ -449,7 +468,12 @@ def cmd_running(x, a):
 
 
 def same_title(running, xex):
-    return running.lower() == device_path(xex).lower()
+    """Whether xbeinfo's running title, which it names by the kernel's
+    device (\\Device\\Harddisk0\\Partition1\\..., \\Device\\Mass0\\...), is
+    the xex: the path after the drive the same, whatever the drive's name."""
+    _, rest = drive_and_rest(xex)
+    run = console_path(running).lower()
+    return bool(rest) and (run == console_path(xex).lower() or run.endswith(rest.lower()))
 
 
 def cmd_wait(x, a):
@@ -482,6 +506,7 @@ def cmd_tail(x, a):
         except XbdmError:
             printed = 0
     seen = False
+    start_by = time.time() + a.start_timeout
     while True:
         try:
             c = Xbdm(x.host)
@@ -502,6 +527,8 @@ def cmd_tail(x, a):
                 seen = True
             elif seen:
                 return
+        if a.while_xex and not seen and time.time() > start_by:
+            raise XbdmError(f"{a.while_xex} not running {a.start_timeout} s after; running: {now or 'nothing xbdm answers for'}")
         time.sleep(a.interval)
 
 
@@ -530,6 +557,7 @@ def main():
     s.set_defaults(func=cmd_wait)
     s = sub.add_parser("tail"); s.add_argument("path"); s.add_argument("--while", dest="while_xex")
     s.add_argument("--from-start", action="store_true"); s.add_argument("--interval", type=float, default=1.0)
+    s.add_argument("--start-timeout", type=int, default=90)
     s.set_defaults(func=cmd_tail)
     a = p.parse_args()
     if not a.host:
@@ -542,6 +570,11 @@ def main():
             x.close()
     except XbdmError as e:
         print(f"xbdm: {e}", file=sys.stderr)
+        sys.exit(1)
+    except (OSError, UnicodeError) as e:
+        # A socket that timed out or was reset, a local file not there, a
+        # name xbdm's latin-1 cannot carry: one line, not a traceback
+        print(f"xbdm: {a.cmd}: {e.__class__.__name__}: {e}", file=sys.stderr)
         sys.exit(1)
     except KeyboardInterrupt:
         sys.exit(130)
