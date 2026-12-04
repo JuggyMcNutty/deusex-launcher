@@ -162,7 +162,7 @@ static void reset_page(dxl_shell *s, int page) {
     if (!s->settings_open) return;
     /* As the Settings page sets it: Off written for it where the GPU
      * multisamples badly, not the defaults file's MSAA4x. */
-    s->stores.no_msaa = s->probe_state == 2 && dxl_gpu_msaa_broken(&s->probe);
+    s->stores.no_msaa = DXL_PORT_NO_MSAA || (s->probe_state == 2 && dxl_gpu_msaa_broken(&s->probe));
     int pages = (int)dxl_settings_page_count();
     dxl_settings_defaults(s, page < pages ? dxl_settings_page((size_t)page) : NULL);
     dxl_shell_toast(s, "%s back to the defaults.", page < pages ? dxl_settings_page((size_t)page) : "Every setting");

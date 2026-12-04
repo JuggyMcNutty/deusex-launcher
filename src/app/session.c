@@ -174,6 +174,7 @@ int dxl_session_begin_with(dxl_session *s, const dxl_preset *graphics, const dxl
     st.launcher = s->ini;
     st.profile = s->profile.ini;
     st.engine = dxl_es_open(json, def);
+    st.no_msaa = DXL_PORT_NO_MSAA;   /* the Enhanced preset's 4x, Off where the port draws none */
     if (graphics) dxl_preset_apply(&st, graphics);
     if (layout && st.user) dxl_bindings_apply(st.user, layout);
     int rc = dxl_config_save(c, err);

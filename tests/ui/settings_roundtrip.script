@@ -11,11 +11,12 @@ expect settings
 find Field of view
 key Right *5
 
-# Graphics: a choice in Settings.json.
+# Graphics: a choice in Settings.json, one the console's page has too (its
+# Anti-aliasing is Off alone, DXL_NO_MSAA).
 find Graphics
 key Return
 wait 0.3
-find Anti-aliasing
+find Lighting
 key Right
 
 # Audio: a volume, a byte in DeusEx.ini.

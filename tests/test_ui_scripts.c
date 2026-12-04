@@ -188,8 +188,8 @@ static void test_settings_roundtrip(void) {
     open_files(&a);
     CHECK(a.sys && a.usr);
     if (!a.sys || !a.usr) return;
-    char was_aa[32], was_theme[64];
-    snprintf(was_aa, sizeof was_aa, "%s", dxl_es_choice(a.es, DXL_ES_ANTIALIAS));
+    char was_light[32], was_theme[64];
+    snprintf(was_light, sizeof was_light, "%s", dxl_es_choice(a.es, DXL_ES_LIGHT));
     snprintf(was_theme, sizeof was_theme, "%s", value(a.usr, "DeusEx.DeusExPlayer", "MenuThemeName"));
     /* The original's software renderer in the ini, and no Settings.json:
      * the engine's choice, which the page shows, and no Type written. */
@@ -217,7 +217,7 @@ static void test_settings_roundtrip(void) {
     CHECK(atof(value(b.usr, "Engine.PlayerPawn", "DesiredFOV")) == fov);
     CHECK(atof(value(b.usr, "Engine.PlayerPawn", "DefaultFOV")) == fov);
     /* Graphics: Settings.json made, with no renderer named. */
-    CHECK(strcmp(dxl_es_choice(b.es, DXL_ES_ANTIALIAS), was_aa) != 0);
+    CHECK(strcmp(dxl_es_choice(b.es, DXL_ES_LIGHT), was_light) != 0);
     dxl_json *json = dxl_json_load(dxl_es_path(b.es), NULL);
     CHECK(json != NULL);
     CHECK_STR(dxl_json_get_string(dxl_json_get(json, "RenderDevice"), "Type", "none"), "none");

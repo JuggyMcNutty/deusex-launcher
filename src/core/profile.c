@@ -8,6 +8,7 @@
 #include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -528,11 +529,20 @@ static int copy_whole(const char *src, const char *dst, copy_job *j, dxl_err *er
     size_t n = strlen(COPYING) + strlen(dxl_path_basename(dst)) + 1;
     char *leaf = dxl_xmalloc(n);
     snprintf(leaf, n, COPYING "%s", dxl_path_basename(dst));
+    /* Where a file system's names are short (the Xbox 360's FATX, 42
+     * characters): a name its temporary's would pass is copied under its
+     * hash, eight digits, as much the temporary's own (bugs.md LPORT.27) */
+    if (strlen(leaf) > DXL_NAME_MAX) {
+        uint32_t hash = 2166136261u;
+        for (const unsigned char *c = (const unsigned char *)dxl_path_basename(dst); *c; c++)
+            hash = (hash ^ *c) * 16777619u;
+        snprintf(leaf, n, COPYING "%08x", (unsigned)hash);
+    }
     char *tmp = dxl_path_join(dir, leaf);
     int folder = dxl_path_is_dir(src);
     int rc = folder ? dxl_path_copy_dir(src, tmp, copied_one, j, err) : dxl_path_copy(src, tmp, err);
     if (rc == 0 && !folder) {
-        long when = dxl_path_mtime(src);
+        long long when = dxl_path_mtime(src);
         if (when >= 0) dxl_fs_set_mtime(tmp, when);
         if (copied_one(j, dxl_path_size(tmp)) != 0) {
             dxl_err_set(err, "the copy was cancelled");

@@ -97,18 +97,23 @@ driven by a UI script ([how it is tested](docs/LAUNCHER.md#how-it-is-tested)).
 
 ## Download
 
-There is no release yet: the port's CI job and its first release are still
-to come. It is built and sent to the console from Port Ex Machina
-([building](#building)), which puts it on the console's hard drive as a
-release will be laid out:
+The app, DXLauncher and DXEngine together, is
+[`DX-xbox360.zip`](https://github.com/JuggyMcNutty/port-ex-machina/releases/latest/download/DX-xbox360.zip)
+in Port Ex Machina's latest release
+([every release](https://github.com/JuggyMcNutty/port-ex-machina/releases)); the launcher
+alone is `DXLauncher-xbox360.zip` there and in
+[this repository's releases](https://github.com/JuggyMcNutty/deusex-launcher/releases), the
+engine alone `DXEngine-xbox360.zip` there and in
+[DXEngine's](https://github.com/JuggyMcNutty/DXEngine/releases). On the console's hard drive:
 
-1. The app's folder, `Hdd:\Apps\DeusEx` by `deploy`'s default: the two
-   titles, `DXLauncher.xex` and `DXEngine.xex`, with their files. It is
+1. Unpack the zip and copy its `DeusEx` folder to the console, as
+   `Hdd:\Apps\DeusEx` (over FTP, or from a USB drive by a file manager): the
+   two titles, `DXLauncher.xex` and `DXEngine.xex`, with their files. It is
    `game:\` to them.
-2. The game in its `Game` folder: what a GOG or Steam install's folder
-   holds, its `System`, `Maps`, `Textures` and the rest, so that
+2. The game in a `Game` folder made there: what a GOG or Steam install's
+   folder holds, its `System`, `Maps`, `Textures` and the rest, so that
    `Game\System\DeusEx.exe` is there.
-3. Each mod in a folder of its own in its `Mods` folder.
+3. Each mod in a folder of its own in a `Mods` folder made there.
 4. Start `DXLauncher.xex` from the dashboard. The console's video output
    must be progressive, 720p or 1080p
    ([the port's gotchas](ports/xbox360/README.md#gotchas)).

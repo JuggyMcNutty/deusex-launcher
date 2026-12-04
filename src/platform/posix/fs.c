@@ -219,7 +219,7 @@ char *dxl_fs_temp_dir(void) {
     return dxl_xstrdup(t && t[0] == '/' ? t : "/tmp");
 }
 
-int dxl_fs_set_mtime(const char *path, long when) {
+int dxl_fs_set_mtime(const char *path, long long when) {
     struct timeval tv[2] = { { when, 0 }, { when, 0 } };
     return utimes(path, tv);
 }

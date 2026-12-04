@@ -163,6 +163,53 @@ static void test_software_where_no_gpu(void) {
     dxl_renderers_free(&l);
 }
 
+/* A machine with Mesa's CPU drivers alone: the GPU rows say so, the CPU
+ * drivers' rows and the software renderer offered, Software first. The
+ * console's data/renderers.ini lists none of the CPU drivers' rows, but
+ * renderers.c still resolves them: the desktop's list, written here. */
+static const char *cpu_drivers_ini =
+    "[Renderers]\nRenderer=Vulkan\nRenderer=OpenGL\nRenderer=Software\nRenderer=VulkanCPU\nRenderer=OpenGLCPU\n"
+    "[Vulkan]\nLabel=Vulkan\nEngineType=Vulkan\nRequires=vulkan\n"
+    "[OpenGL]\nLabel=OpenGL\nEngineType=OpenGL\nRequires=gl\n"
+    "[Software]\nLabel=Software\nEngineType=Software\nRequires=none\n"
+    "[VulkanCPU]\nLabel=Vulkan (lavapipe)\nEngineType=Vulkan\nCPUDriver=1\nRequires=vulkan-cpu\n"
+    "[OpenGLCPU]\nLabel=OpenGL (llvmpipe)\nEngineType=OpenGL\nCPUDriver=1\nRequires=gl-cpu\n";
+
+static void test_cpu_drivers_alone(void) {
+    dxl_renderer_list l = load(cpu_drivers_ini);
+    dxl_gpu_probe p;
+    memset(&p, 0, sizeof p);
+    p.probed = 1;
+    p.vulkan_cpu = 1;
+    snprintf(p.vulkan_cpu_device, sizeof p.vulkan_cpu_device, "llvmpipe (LLVM 23.1.1, 256 bits)");
+    p.gl_cpu = 1;
+    snprintf(p.gl_cpu_renderer, sizeof p.gl_cpu_renderer, "llvmpipe (LLVM 23.1.1, 256 bits)");
+    dxl_renderers_resolve(&l, &p);
+    int vk = dxl_renderers_find_value(&l, "Vulkan"), vkcpu = dxl_renderers_find_value(&l, "Vulkan+CPU");
+    int gl = dxl_renderers_find_value(&l, "OpenGL"), glcpu = dxl_renderers_find_value(&l, "OpenGL+CPU");
+    int soft = dxl_renderers_find_value(&l, "Software");
+    CHECK(vk >= 0 && vkcpu >= 0 && gl >= 0 && glcpu >= 0 && soft >= 0);
+    if (vk < 0 || vkcpu < 0 || gl < 0 || glcpu < 0 || soft < 0) {
+        dxl_renderers_free(&l);
+        return;
+    }
+    CHECK_INT(l.items[vk].selectable, 0);
+    CHECK(strstr(l.items[vk].status, "lavapipe") != NULL);
+    CHECK_INT(l.items[gl].selectable, 0);
+    CHECK(strstr(l.items[gl].status, "llvmpipe") != NULL);
+    CHECK_INT(l.items[vkcpu].selectable, 1);
+    CHECK_INT(l.items[vkcpu].cpu_driver, 1);
+    CHECK(strstr(l.items[vkcpu].status, "on the CPU") != NULL);
+    CHECK_INT(l.items[glcpu].selectable, 1);
+    CHECK_INT(dxl_renderers_first_selectable(&l), soft);
+    char v[64];
+    dxl_renderer_value(&l.items[glcpu], v, sizeof v);
+    CHECK_STR(v, "OpenGL+CPU");
+    CHECK_INT(dxl_renderers_find_value(&l, "vulkan+cpu"), vkcpu);
+    CHECK_INT(dxl_renderers_find_value(&l, "D3D11"), -1);
+    dxl_renderers_free(&l);
+}
+
 /* The console's list (data/renderers.ini): Vulkan and Software alone, no
  * OpenGL and none of Mesa's CPU drivers' rows. With the console's probe,
  * vulkan4xenon's Vulkan, both can be chosen, Vulkan first. */
@@ -326,6 +373,7 @@ TEST_MAIN_BEGIN
     RUN(test_find_is_case_insensitive_and_skips_empty);
     RUN(test_missing_file_is_empty);
     RUN(test_software_where_no_gpu);
+    RUN(test_cpu_drivers_alone);
     RUN(test_the_consoles_two);
     RUN(test_gl_versions);
     RUN(test_msaa_broken_on_powervr_only);

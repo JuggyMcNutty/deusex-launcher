@@ -426,18 +426,22 @@ static void test_reset(void) {
     dxl_engine_sections_seed(st.system);
     set(&st, "display.brightness", "0.9");
     set(&st, "audio.rate", "11025");
-    set(&st, "hud.log_timeout", "8");
-    set(&st, "graphics.antialias", "Off");
+    set(&st, "game.subtitles", "0");
+    set(&st, "graphics.antialias", "MSAA2x");
     dxl_settings_reset(&st, &fresh, "Display");
     CHECK_STR(get(&st, "display.brightness"), "0.6");    /* Default.ini's */
     CHECK_STR(get(&st, "audio.rate"), "11025");          /* another page's: as it was */
+    CHECK_STR(get(&st, "graphics.antialias"), "MSAA2x");
     dxl_settings_reset(&st, &fresh, NULL);
     CHECK_STR(get(&st, "audio.rate"), "22050");
-    CHECK_STR(get(&st, "hud.log_timeout"), "3");          /* the class's: DefUser.ini has none */
-    CHECK_STR(get(&st, "graphics.antialias"), "Off");     /* the defaults file's, the console's */
-    set(&st, "hud.log_timeout", "8");
+    CHECK_STR(get(&st, "game.subtitles"), "1");           /* DefUser.ini's, not the class's 0 */
+    CHECK_STR(get(&st, "graphics.antialias"), "Off");     /* the defaults file's */
     dxl_settings_reset(&st, NULL, "Gameplay & HUD");
-    CHECK_STR(get(&st, "hud.log_timeout"), "3");          /* the class's, with nothing kept */
+    CHECK_STR(get(&st, "game.subtitles"), "0");           /* the class's, with nothing kept */
+    /* With nothing kept, the row's own: 4x on the host's build, Off where
+     * the port draws no multisampling (DXL_NO_MSAA) */
+    dxl_settings_reset(&st, NULL, "Graphics");
+    CHECK_STR(get(&st, "graphics.antialias"), DXL_ANTIALIAS_DEF);
     close_all(&st);
     dxl_ini_free(fresh.system);
     dxl_ini_free(fresh.user);

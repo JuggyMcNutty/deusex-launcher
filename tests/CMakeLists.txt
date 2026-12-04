@@ -149,3 +149,33 @@ add_dependencies(test_ui_scripts deusex-launcher dxl-cli stub_engine)
 # Its scripts' waits alone some 200 s of its some 250: room for more, and
 # for a loaded machine.
 set_tests_properties(test_ui_scripts PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
+
+# The Xbox 360's code paths, on the host (test_xbox360.c): the core, the
+# platform but its processes, and the app built again with the console's
+# macros (ports/xbox360/port.cmake's), each path one in this build's folder;
+# the console's processes (src/platform/xbox360/process.c) and GPU probe
+# with them, xsdk's launch calls the test's own.
+set(X360_DIR "${CMAKE_CURRENT_BINARY_DIR}/x360")
+get_target_property(dxl_x360_core dxl_core SOURCES)
+list(REMOVE_ITEM dxl_x360_core ${DXL_PLACES})
+set(dxl_x360_sources)
+foreach(f ${dxl_x360_core} src/core/finder_places.c ${DXL_PLATFORM_startup} ${DXL_PLATFORM_delete}
+        ${DXL_PLATFORM_net} src/platform/xbox360/gpu_probe.c src/app/session.c src/app/play.c src/app/browser.c)
+    list(APPEND dxl_x360_sources "${DXL_ROOT}/${f}")
+endforeach()
+add_library(dxl_x360 STATIC ${dxl_x360_sources})
+target_include_directories(dxl_x360 PUBLIC "${DXL_ROOT}/src" "${CMAKE_CURRENT_SOURCE_DIR}/xbox360")
+target_link_libraries(dxl_x360 PUBLIC m dxl_sqlite ${CMAKE_DL_LIBS} Threads::Threads)
+target_compile_definitions(dxl_x360 PUBLIC
+    X360_DIR="${X360_DIR}"
+    DXL_NAME_MAX=42
+    DXL_HANDBACK="${X360_DIR}/DXLauncher/state/handover.ini"
+    DXL_ENGINE_PADS="${X360_DIR}/DXLauncher/state/engine-pads.txt"
+    DXL_GAME_LOG="${X360_DIR}/DXEngine.log"
+    DXL_ARGS_FILE="${X360_DIR}/DXLauncher.args"
+    DXL_GAME_FOLDER="${X360_DIR}/Game" DXL_MODS_FOLDER="${X360_DIR}/Mods"
+    DXL_DXC_ALWAYS DXL_NO_MSAA)
+add_executable(test_xbox360 test_xbox360.c)
+target_link_libraries(test_xbox360 PRIVATE dxl_x360)
+target_include_directories(test_xbox360 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+add_test(NAME test_xbox360 COMMAND test_xbox360)

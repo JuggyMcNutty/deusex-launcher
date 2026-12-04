@@ -21,10 +21,10 @@
 #define LAN_MS       1000    /* the local network's beacons given this long at least */
 #define BEACON_PORTS 10      /* the beacon ports asked, from the first: the game's ten */
 
-static long now_ms(void) {
+static long long now_ms(void) {
     struct timespec t;
     clock_gettime(CLOCK_MONOTONIC, &t);
-    return t.tv_sec * 1000L + t.tv_nsec / 1000000L;
+    return (long long)t.tv_sec * 1000 + t.tv_nsec / 1000000L;
 }
 
 static int stopped(const atomic_int *stop) { return stop && atomic_load(stop); }
@@ -56,7 +56,7 @@ typedef struct {
     char          address[64];
     int           port;
     int           lan;           /* a beacon on the local network answered for it */
-    long          sent, first;   /* when asked last; its answer's first packet, 0 before */
+    long long     sent, first;   /* when asked last; its answer's first packet, 0 before */
     int           asks, done;
     dxl_gs_status status;
 } asked;
@@ -195,7 +195,7 @@ static int take(asking *q, look_job *names, look_job *master) {
  * with lan, what the beacons answer till lan_until at least: each server
  * one names asked too. Till every server has answered or had its time and
  * both jobs have ended. */
-static void ask_all(asking *q, dxl_socket fd, const dxl_browse_lan *lan, long lan_until, look_job *names,
+static void ask_all(asking *q, dxl_socket fd, const dxl_browse_lan *lan, long long lan_until, look_job *names,
                     look_job *master, const atomic_int *stop) {
     char buf[4096], from[64];
     int left = 0;
@@ -204,9 +204,9 @@ static void ask_all(asking *q, dxl_socket fd, const dxl_browse_lan *lan, long la
         int before = q->count;
         int more = take(q, names, master);
         ask_from(q, fd, before, &left);
-        long t = now_ms();
+        long long t = now_ms();
         if (left <= 0 && !more && !(lan && t < lan_until)) break;
-        long until = lan && lan_until > t ? lan_until : 0;
+        long long until = lan && lan_until > t ? lan_until : 0;
         for (int i = 0; i < q->count; i++) {
             asked *s = &q->a[i];
             if (s->done) continue;
@@ -221,11 +221,11 @@ static void ask_all(asking *q, dxl_socket fd, const dxl_browse_lan *lan, long la
                 left--;
                 continue;
             }
-            long end = s->sent + (s->asks < ASKS ? RETRY_MS : ANSWER_MS);
+            long long end = s->sent + (s->asks < ASKS ? RETRY_MS : ANSWER_MS);
             if (!until || end < until) until = end;
         }
         if (left <= 0 && !until && !more) break;
-        long wait = !until ? 100 : until > t ? until - t : 1;
+        long long wait = !until ? 100 : until > t ? until - t : 1;
         if (wait > 100) wait = 100;
         int port = 0;
         long n = dxl_udp_recv(fd, buf, sizeof buf - 1, (int)wait, from, sizeof from, &port);
@@ -283,7 +283,7 @@ static int master_list(const char *master, found *f, const atomic_int *stop, dxl
     size_t len = 0;
     int rc = -1;
     char challenge[7] = "";
-    long start = now_ms();
+    long long start = now_ms();
     /* Its greeting: the challenge. */
     while (!stopped(stop) && now_ms() - start < GREETING_MS && !dxl_gs_challenge(text, challenge)) {
         long n = dxl_tcp_recv(fd, text + len, LIST_MAX - len, 100);
@@ -421,7 +421,7 @@ int dxl_browse(const char *master, const char *const *also, const dxl_browse_lan
     dxl_err e;
     dxl_socket fd = dxl_udp_open(&e);
     if (lan && lan->none) lan = NULL;
-    long lan_until = 0;
+    long long lan_until = 0;
     if (fd != DXL_SOCKET_NONE && lan) {
         lan_ask(fd, lan, stop);
         lan_until = now_ms() + LAN_MS;

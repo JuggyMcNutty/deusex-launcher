@@ -395,6 +395,10 @@ typedef struct dxl_shell {
 } dxl_shell;
 
 void dxl_shell_init(dxl_shell *s, const char *version);
+/* A frame of a run's stop said on the window itself, where the system has
+ * no message box for it (screens/window.c): the text and Quit; 1 once it is
+ * answered. */
+int  dxl_shell_stopped_frame(dxl_shell *s, double now, const char *text);
 void dxl_shell_free(dxl_shell *s);
 /* A screen run.c asks for: its first page. The kit must be up. */
 void dxl_shell_enter(dxl_shell *s, dxl_run *r, dxl_view v);

@@ -82,7 +82,8 @@ the `gamefiles/` beside the repositories, its own folders alone: `Help`, `Maps`,
 there. `--run` runs `run` after.
 
 `run` starts `DXEngine.xex` as the dashboard would, and prints the title's log
-(`DXEngine.log`, beside it) as it comes, until the title ends. A title starts with no command
+(`DXEngine.log`, beside it) as it comes, until the title ends; where no title starts within
+90 s it gives up, saying so. A title starts with no command
 line: the engine takes its words from [`packaging/DXEngine.args`](packaging/DXEngine.args) beside
 it, one a line, which the app ships with `--no-launcher` and the game's folder, `game:\Game`. A
 dedicated server's words there (`--server`, `--url=<map>`) put the server's screen on the TV: the
@@ -92,7 +93,9 @@ a pad's Back stopping it.
 **Access.** xbdm on TCP 730 at `DEVICE` (`192.168.1.118`), with no password. Override with
 `DEVICE` and `DEVICE_APPDIR`. [`tools/xbdm.py`](tools/xbdm.py) is the client every step goes
 through, and a tool of its own: `info`, `ls`, `stat`, `get`, `put`, `mkdir`, `rm`, `mv`, `sync`,
-`launch`, `running`, `wait`, `tail` and `shot` (its header says how).
+`launch`, `running`, `wait`, `tail` and `shot` (its header says how). Its `rm -r` refuses a
+drive's root and a path of fewer than two folders, and a file's send or fetch is given time by
+its size.
 [`tools/netlog.py`](tools/netlog.py) is the PC's end of the title's log over UDP and of the
 engine's heartbeat, where `net_log.txt` beside the title names the PC ([Gotchas](#gotchas)).
 
@@ -154,7 +157,7 @@ may meet them:
 | Deleting for good, after the page's confirm, a profile's settings last: no trash to put back from | `src/platform/delete.h`, `src/platform/posix/delete.c`, `src/platform/xbox360/delete.c`, `tests/test_delete.c` | `src/platform/trash.h`, `src/platform/posix/trash.c` and `test_trash` gone; `src/app/session.{c,h}`, `src/screens/{shots,saves,profiles}.c`, `shell.h`, `CMakeLists.txt`; the `profiles`, `saves_delete` and `shots` UI scripts and their checks in `tests/test_ui_scripts.c`, `tests/test_shell_profiles.c` |
 | The game full screen alone: no Full screen, Full screen size, window size or `-defaultres` row, every run full screen whatever the profile's ini says, the next run on the software renderer with `-nohard` alone | | `src/core/settings_table.c`, `src/core/settings.h`, `src/screens/recovery.c`, `src/app/run.c` (`commit`), `docs/LAUNCHER.md`; `tests/test_settings.c`, `tests/test_ui_scripts.c`, the `recovery` and `settings_roundtrip` UI scripts |
 | `dxl-shots` at the console's one size, 1280x720 on the big screen | | `tools/shots.c`, `tests/CMakeLists.txt` |
-| The settings cut to what the console can use: no Keyboard & mouse page, vertical sync, HDR, GPU, pad switch, next run without the pad, launcher's renderer or render scale; Vulkan and Software the renderers; the probe answered in-process; anti-aliasing Off by default | `src/platform/xbox360/process.c` (`--probe --ini`) | `src/core/settings_table.c` (the rows, the presets), `src/screens/{settings,recovery}.c`, `shell.h` (the key rows' capture gone), `data/renderers.ini`, `data/engine-settings.json.default`, `tools/shots.c` (no keys scene), `docs/LAUNCHER.md`; `tests/test_{settings,renderers,ui_scripts}.c`, the `settings_roundtrip` UI script |
+| The settings cut to what the console can use: no Keyboard & mouse page, vertical sync, HDR, GPU, pad switch, next run without the pad, launcher's renderer or render scale; Vulkan and Software the renderers; the probe answered in-process; anti-aliasing Off alone (`DXL_NO_MSAA`), vulkan4xenon drawing one sample a pixel; the menu art by its nearest texel (`DXL_ART_NEAREST`), the port's shaders having no pixel-art mode | `src/platform/xbox360/process.c` (`--probe --ini`) | `src/core/settings_table.c` (the rows, the presets), `src/screens/{settings,recovery}.c`, `shell.h` (the key rows' capture gone), `data/renderers.ini`, `data/engine-settings.json.default`, `tools/shots.c` (no keys scene), `docs/LAUNCHER.md`; `tests/test_{settings,renderers,ui_scripts}.c`, the `settings_roundtrip` UI script |
 | The console's words: Welcome, the finder's places and About | | `src/screens/{firstrun,about}.c`, `docs/LAUNCHER.md` (the opening, the folders, the finder's places, the game handed over) |
 | DXLauncher's pages drawn on the GPU, SDL's Vulkan renderer on vulkan4xenon, some 16 ms a frame where SDL's software renderer took 200 to 300; the GPU let go as the game is handed over and taken again at the hand-back ([LUI.24](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md#lui-the-launchers-screens-and-ui-kit)); launcher.ini's `[Launcher]` `RenderDriver=software` the CPU's, which draws into the window's own framebuffer. The Controller page's pad model kept as a picture while it holds still, and held still at rest, as the CPU draws it ([LUI.23](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md#lui-the-launchers-screens-and-ui-kit)) | `ports/xbox360/sdl3/` (the build, the shaders, the patches), `ports/xbox360/port.sh`, `src/platform/xbox360/startup.c` (vulkan4xenon linked in) | `ports/xbox360/port.cmake`, `src/screens/window.c` (no GPU renderer behind the software one), `src/ui/pad3d.{c,h}`, `src/ui/kit.c`, `src/screens/controller.c` (`DXL_PAD_STILL`) |
 | The console's places fixed: the game's profile made from `game:/Game` at the first start, no first run's pages, no game's folder or engine to choose, the one page left saying where the game goes (`DXL_GAME_FOLDER`); the mods in `game:/Mods`, which deploy makes, each a switch on Home's Mods, a mod's profile made at its first switch (`DXL_MODS_FOLDER`); DXController always on, its row held on, no mapping wizard (`DXL_DXC_ALWAYS`) | `ports/xbox360/port.cmake` (the three), `port.sh` (Mods made), `tools/xbdm.py` (`mv`) | `src/app/run.c` (`first_run`), `src/app/session.c` (the mods folder), `src/core/dxcontroller.c`, `src/core/settings_table.c` (no engine or game's folder row), `src/screens/{firstrun,home,mods,controller,shell}.c`, `shell.h` (`dxl_shell_make_now`), `docs/LAUNCHER.md` |
@@ -208,113 +211,24 @@ Read over xbdm (`tools/xbdm.py info`) on the owner's console:
 ## Performance
 
 Liberty Island's level start (`01_NYC_UNATCOIsland`), the Vulkan device at 1280x720 without
-multisampling (the launcher's defaults); frames a second and milliseconds a frame by the
-engine's `stat fps`, its line read from the engine's shot, at the engine each row names, the
-two rows of `5452d83` two runs of the same build; `44c7dd6f` the scene at ten bits a channel,
-drawn into the present's image (bugs.md REN.102), and the light maps' pages 8-bit; `3ca12438`
-the Vulkan device waiting for the GPU at the frame's first vertex, not at its Lock (DXEngine
-`40116f32`); `375ca623` the occlusion grid's row ends found a run of rows at a time (DXEngine
-`bb61a808`); `4f774f66` the scene's fragment shader a variant for each set of flags a draw takes
-(DXEngine-xbox360 `67bccd9a`), `UObject::TryCast`'s answers kept by vtable (DXEngine `823e5658`)
-and the occlusion proxies' actors gone through once a scene (`3ebb1ee1`); `a130d115` the water's
-step by masks (`c488c8a7`) and the actors' mesh boxes kept while they stand still (`b41fd882`);
-`8f7307f6` the meshes worked out on the console's other hardware threads while the BSP's
-surfaces draw (`4228f390`); `bc33442a` the occlusion proxies' passes and the actors' boxes on
-them too (`266a6db7`, `c16b170c`); `0f543ec4` the Vulkan device on a thread of its own
-(DXEngine-xbox360 `e23695c2`) and the sound's two threads off the engine's hardware thread
-(`0f543ec4`): with `--env=SDL_AUDIO_XSDK_HARDWARE_THREAD=0`, the sound's threads where they were,
-16.4 frames a second, 60.8 ms a frame and 46.8 the render, and with `--env=DXE_DEVICE_THREAD=0`
-too 15.4, 65.0 and 49.5, as `bc33442a`; `58f17ba8` the level's lights, its ambient sounds' actors
-and its brushes found in runs of its actors on the scene's workers (DXEngine `8acd6a1a`,
-`a59a944f`, `6adf54b8`) and a wet texture's texels shifted eight at a time (`eeed0082`);
-`0ab985e4` the scene's workers four, on the other two cores, the engine's core left to its
-thread; `08ad5a59` an event's arguments on its caller's stack (DXEngine `319f3ddc`), and the
-light maps' casts between the integer and floating-point registers made by tables and stored a
-run at a time before any is read back (`f5a6ff38`, DXEngine-xbox360 `08ad5a59`): by 300-frame
-means in one build with each switched off by a word, the arguments 0.25 ms on Liberty Island and
-Area 51's bunker, the casts 0.4 to 0.7 ms on the bunker and 0.2 on Hong Kong's market, none on
-the island, whose maps are rebuilt little; `1616933b` the visibility walk's geometry worked out
-ahead on the scene's workers (DXEngine `bd1f73fe`), the same way: Liberty Island 47.4 ms where
-50.8 without it, Area 51's bunker 33.2 where 36.0, Hong Kong's market 38.0 where 40.8;
-`f43ec30f` its results each in an entry of the node's own, a worker's writes the walk's reads,
-where a table of the visits' slots made before the workers began took the walk's thread 4 ms
-on the island, and the nodes the last walk visited next fetched into the cache as the walk goes
-(DXEngine `29ee7509`, `b8691c95`): the island 42.4 ms where 43.1 without the fetch and 50.9
-without the walk ahead, Area 51's bunker 31.1, Hong Kong's market 36.6; `7718fc79` the sky's
-surfaces' rows taken from the walk ahead and their spans appended to the sky's frame's, where each
-surface's spans were an array of their own, copied (DXEngine `50a10a7a`: the island 40.6 ms where
-42.4), and the sky's frame's grid filled from bits its spans mark, where they were sorted each
-frame, its walk taking the main frame's sky walk ahead, its spans 8 bytes and its grid made at its
-first set-up (`6b39f9ca`: the island 39.3 where 40.6, the market 35.7 where 36.5); `a3cb0cc7`
-the light maps kept as their pages' texels alone and their static parts as bytes (DXEngine
-`26cb1e38`), the GPU's memory in blocks of 8 MB (`e187aa12`), a light map's lookup reading each
-light's flags as its check takes them once a frame (`50de2372`: the lookups 1.67 ms where 2.05)
-and an occlusion proxy's mesh box kept while what it is made from stands still (`cfaeeed8`: the
-proxies' rectangles 0.50 where 0.78), each part timed by temporary hooks in 300-frame means, the
-frame from Unlock to Unlock 38.1 to 39.3 ms over the runs, where 38.9 to 39.8 before; `3d9c7080`
-a mesh's faces gone through on the scene's workers with its vertices, the draw left the textures,
-the batches and the device (DXEngine `0b9aee7b`: the opaque actors' draw 1.6 ms on the island where
-3.5, 1.8 on the bunker where 5.0, 2.1 on the market where 3.7; the frame from Unlock to Unlock 37.1
-ms on the island, 33.4 on the market, 25.0 to 26.4 on the bunker). The stat line's frame is the mean of the 32 frames before the shot, which differs a
-millisecond either way from run to run: the frames' times from Unlock to Unlock, timed by a
-temporary hook in 300-frame windows, put Liberty Island at 51.6 to 52.2 ms at `58f17ba8`, where
-its actors' passes on the engine's thread alone gave 53.4 to 54.4, and at 51.2 to 52.0 at
-`0ab985e4`; Area 51's bunker at 37.8 to 37.9, where they gave 38.4 to 38.7, and at 35.4 to 35.7.
+multisampling (the launcher's defaults): frames a second and milliseconds a frame by the
+engine's `stat fps`, its line read from the engine's shot, at the DXEngine-xbox360 commit the
+row names. The stat line's frame is the mean of the 32 frames before the shot, which differs a
+millisecond either way from run to run. What each change of the engine's gave is in DXEngine's
+[`docs/ENGINE.md`](https://github.com/JuggyMcNutty/DXEngine/blob/xbox360/docs/ENGINE.md), and
+the figures before this one in this file's history.
 
 | Engine | FPS | Frame | Render |
 |---|---|---|---|
-| `dfb1889` | 8.5 | 117 | 99 |
-| `5452d83` | 9.2 | 108.4 | 91.4 |
-| `5452d83` | 9.3 | 107.7 | 91.1 |
-| `44c7dd6f` | 9.5 | 105.4 | 87.7 |
-| `3ca12438` | 11.3 | 88.3 | 72.0 |
-| `375ca623` | 12.6 | 79.3 | 63.6 |
-| `4f774f66` | 13.5 | 74.2 | 58.9 |
-| `a130d115` | 14.0 | 71.3 | 56.0 |
-| `8f7307f6` | 14.6 | 68.6 | 53.4 |
-| `bc33442a` | 15.4 | 64.9 | 49.9 |
-| `0f543ec4` | 17.9 | 56.0 | 42.1 |
-| `58f17ba8` | 18.9 | 53.0 | 40.2 |
-| `0ab985e4` | 19.0 | 52.6 | 39.7 |
-| `08ad5a59` | 19.4 | 51.6 | 39.0 |
-| `1616933b` | 20.6 | 48.4 | 36.2 |
-| `f43ec30f` | 23.3 | 42.9 | 31.1 |
-| `7718fc79` | 25.1 | 39.8 | 27.3 |
-| `a3cb0cc7` | 24.8 | 40.3 | 27.4 |
 | `3d9c7080` | 25.8 | 38.8 | 26.0 |
 
-Two more maps the same way, at each one's start by `--url`, the player taking no damage, the
-resident memory the title's after the map's collection, which since DXEngine `0df9f905` comes
-within the load, before the game's spawn:
+Two more maps the same way, at each one's start by `--url`, the player taking no damage; the
+resident memory is the title's after the map's collection, at the commit it names:
 
 | Map | Engine | FPS | Frame | Render | Resident |
 |---|---|---|---|---|---|
-| `06_HongKong_WanChai_Market` | `5452d83` | 8.0 | 124.3 | 96.0 | 339.9 MB |
-| `15_Area51_Bunker` | `5452d83` | 10.4 | 96.4 | 78.7 | 340.0 MB |
-| `06_HongKong_WanChai_Market` | `3ca12438` | 13.9 | 71.8 | 54.8 | 283.5 MB |
-| `15_Area51_Bunker` | `3ca12438` | 16.8 | 59.5 | 49.6 | 284.7 MB |
-| `06_HongKong_WanChai_Market` | `375ca623` | 15.4 | 64.9 | 47.4 | 283.5 MB |
-| `15_Area51_Bunker` | `375ca623` | 19.7 | 50.6 | 42.3 | 284.7 MB |
-| `06_HongKong_WanChai_Market` | `bc33442a` | 19.8 | 50.5 | 34.2 | 283.8 MB |
-| `15_Area51_Bunker` | `bc33442a` | 23.4 | 42.8 | 34.6 | 285.0 MB |
-| `06_HongKong_WanChai_Market` | `0f543ec4` | 23.5 | 42.6 | 28.7 | 284.8 MB |
-| `15_Area51_Bunker` | `0f543ec4` | 27.2 | 36.8 | 30.1 | 286.0 MB |
-| `06_HongKong_WanChai_Market` | `58f17ba8` | 23.6 | 42.3 | 28.4 | 284.8 MB |
-| `15_Area51_Bunker` | `58f17ba8` | 26.4 | 37.9 | 30.3 | 286.0 MB |
-| `06_HongKong_WanChai_Market` | `0ab985e4` | 23.9 | 41.8 | 28.5 | 284.8 MB |
-| `15_Area51_Bunker` | `0ab985e4` | 28.5 | 35.1 | 28.7 | 286.0 MB |
-| `06_HongKong_WanChai_Market` | `08ad5a59` | 24.6 | 40.6 | 28.0 | 284.8 MB |
-| `15_Area51_Bunker` | `08ad5a59` | 28.9 | 34.6 | 28.3 | 286.0 MB |
-| `06_HongKong_WanChai_Market` | `1616933b` | 27.0 | 37.1 | 24.0 | 284.8 MB |
-| `15_Area51_Bunker` | `1616933b` | 29.7 | 33.7 | 25.6 | 286.0 MB |
-| `06_HongKong_WanChai_Market` | `f43ec30f` | 28.8 | 34.7 | 22.5 | 284.8 MB |
-| `15_Area51_Bunker` | `f43ec30f` | 34.8 | 28.7 | 22.4 | 286.0 MB |
-| `06_HongKong_WanChai_Market` | `7718fc79` | 28.8 | 34.7 | 21.7 | 284.4 MB |
-| `15_Area51_Bunker` | `7718fc79` | 34.1 | 29.4 | 22.0 | 285.5 MB |
-| `06_HongKong_WanChai_Market` | `a3cb0cc7` | 29.1 | 34.4 | 21.6 | -- |
-| `15_Area51_Bunker` | `a3cb0cc7` | 34.5 | 29.0 | 21.7 | -- |
-| `06_HongKong_WanChai_Market` | `3d9c7080` | 30.2 | 33.1 | 20.7 | -- |
-| `15_Area51_Bunker` | `3d9c7080` | 38.1 | 26.2 | 19.2 | -- |
+| `06_HongKong_WanChai_Market` | `3d9c7080` | 30.2 | 33.1 | 20.7 | 284.4 MB, at `7718fc79` |
+| `15_Area51_Bunker` | `3d9c7080` | 38.1 | 26.2 | 19.2 | 285.5 MB, at `7718fc79` |
 
 The render is the frame's drawing on the CPU, the visibility pass in it; the rest is the tick
 and the view. The engine runs on a thread of its own, the main thread waiting on it, and its
@@ -443,8 +357,9 @@ the launcher's defaults' where it has none yet -- the player taking no damage, s
 samples the engine's thread for `seconds` (30) from then, takes the engine's shot after and ends
 the title, and brings the samples, their report and the shot to
 `build/xbox360/profile/<label>-*`: the frame rate is the shot's foot, the `stat fps` line. The
-engine's own `DXEngine.args` is the run's while it runs and put back after, its timeline
-removed; the engine is
+engine's own `DXEngine.args` is the run's while it runs and put back after from the staged
+app, its timeline removed, however the profile ends, a failure or an interrupt among them; the
+engine is
 launched once, after the dashboard has run some 45 s ([Gotchas](#gotchas)).
 
 [`tools/xprof.py`](tools/xprof.py) is the sampler and its report (its header says how): over

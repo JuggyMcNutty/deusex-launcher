@@ -216,9 +216,15 @@ void dxl_shell_make_mod(dxl_shell *s, const dxl_mod *m) {
     dxl_install in;
     if (!ss->install.ok || dxl_install_check(ss->install.root, &in) != 0) {
         if (ss->install.ok) dxl_install_free(&in);
+#ifdef DXL_GAME_FOLDER
+        dxl_shell_message(s, "No game to play it on",
+                          "A mod plays on the game, and the game is not in its Game folder: copy it there, beside "
+                          "DXLauncher, and start DXLauncher again.");
+#else
         dxl_shell_message(s, "No game to play it on",
                           "A mod plays on the game, and the profile in use has none to play: choose its game first, "
                           "on Settings' Launcher page.");
+#endif
         return;
     }
     char id[DXL_PROFILE_ID_MAX + 1];
@@ -312,6 +318,14 @@ static void console_mods(dxl_shell *s, dxl_rect r) {
     const char *why = NULL;
     char text[1600];
     int toggled = -1;
+    /* A mod's profile being copied: no other switch meanwhile, which would
+     * take the copy's names for its own */
+    if (s->copying) {
+        dxl_paragraph(ui, area, DXL_FONT_BODY, "Making the mod's profile: a moment.", t->text);
+        (void)help_r;
+        (void)buttons;
+        return;
+    }
     if (!s->mods.count) {
         dxl_paragraph(ui, area, DXL_FONT_BODY,
                       "No mods yet. Put a mod's folder, the one with a System folder of its packages in it, in "

@@ -542,7 +542,9 @@ a window that does not open), 4 for no install or engine to play, 5 for a
 game still playing with no launcher to take the line. A start that stops
 short says why on stderr and in `launcher.log`, and `deusex-launcher` in a
 message box of the system's too, with why its window did not open where it
-did not, for a player who started it from the desktop.
+did not, for a player who started it from the desktop. The console's SDL
+has no message box: the title says it on its own window, a panel and Quit
+(`dxl_shell_stopped_frame`), where the window opens.
 
 ## The window
 
@@ -721,8 +723,9 @@ buttons. Recovery's
 Defaults... does it for a page or for all.
 
 **Graphics** has the presets: As in 2000 (the game as its Direct3D renderer
-drew it: detail textures, and no multisampling or bloom), Enhanced (4x
-multisampling, bloom, detail textures) and Performance (less to draw, three
+drew it: detail textures, and no multisampling or bloom), Enhanced (bloom
+and detail textures; on the host's build 4x multisampling too) and
+Performance (less to draw, three
 quarters of the window's size); Custom whenever the rows match none of them.
 A first run's defaults, the console's, are As in 2000's. Detail textures, a preset's or
 the row's, are drawn only while the game's own World Texture Detail is
@@ -742,11 +745,12 @@ renderer is chosen; where none is, it shows the one the engine takes by
 of Anti-aliasing, Bloom, Bloom strength and the preset says that the
 software renderer draws neither multisampling nor bloom, which it leaves out
 ([the software device](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/NATIVES.md#the-software-device)).
-Anti-aliasing begins Off, the defaults file's
-(`data/engine-settings.json.default`), as the console's runs were measured
-([the port's README](../ports/xbox360/README.md)); a GPU that multisamples
-badly, a PowerVR (`dxl_gpu_msaa_broken`), has it Off and kept off before a
-game that would multisample, which the console's is not.
+Anti-aliasing is Off alone on the console (`DXL_NO_MSAA`, the port's):
+vulkan4xenon draws one sample a pixel, so the row shows Off, its help says
+why, and a preset, a reset and a new profile write Off, by the switch a GPU
+that multisamples badly takes on the host's build, a PowerVR
+(`dxl_gpu_msaa_broken`), which has it Off and kept off before a game that
+would multisample.
 
 **Launcher** begins with the engine and the game's folder. The engine:
 its version, or what is wrong with it, and as its choices the launcher's
@@ -972,8 +976,11 @@ mappings' (`SDL_GAMECONTROLLERCONFIG`, a line a mapping) go to
 `--env=SDL_GAMECONTROLLERCONFIG_FILE=` names to the engine's SDL
 (`DXL_ENGINE_PADS`), and any other such value refuses the start. As it
 hands over, the launcher writes a note of the profile, the game's log and
-its start, `game:/DXLauncher/state/handover.ini`, and `Running.ini` stays
-as a running game's. The engine keeps what it would say on the line
+its start, a server's password left out,
+`game:/DXLauncher/state/handover.ini`, and `Running.ini` stays
+as a running game's. A start that does not hand over -- its words too many,
+the engine's title not there -- says which, removes the note and goes on to
+Recovery. The engine keeps what it would say on the line
 (`hello`, `ready`, `relaunch <line>`) and, as it ends, starts the
 launcher's title again with those lines and `status <code>` as its launch
 data, the hand-back. The launcher's next start reads the two
@@ -982,9 +989,13 @@ data, the hand-back. The launcher's next start reads the two
 `last-run.log`, the note removed, and the game's end recorded from the
 hand-back as a desktop's wait on the game records it -- `LastRun.ini`,
 `Running.ini` removed after a clean end -- then Home again by default
-(Back here after playing). A game that never hands back, a crash or the
-console turned off, leaves `Running.ini`, and the next start's Recovery
-shows that log. No second start can hand a line over, and nothing is
+(Back here after playing). A hand-back with no note, the note not written,
+is still the game's end, the profile in use's. The start that takes a
+game's end adds to `launcher.log`, after the lines of the game's start.
+Home that cannot be shown then starts no game, which would take turns with
+the launcher for good: the title ends, saying why. A game that never hands
+back, a crash or the console turned off, leaves `Running.ini`, and the next
+start's Recovery shows that log. No second start can hand a line over, and nothing is
 stopped or killed from the launcher, which is not running. The engine's
 `--version` is its build's `DXEngine.version` beside it, read in its place.
 The launcher's own words come from `DXLauncher.args` beside it, one a line,
@@ -1139,7 +1150,12 @@ client's channel of its own, a line going to the newest;
 `test_renderers` the renderers the probe and
 the engine's build offer, the console's two among them, the probe's answer
 through its ini and back, every GPU's name in it, and the PowerVR's
-anti-aliasing lock;
+anti-aliasing lock; `test_xbox360` the console's own code, built for the
+host with the port's macros and a stand-in for xsdk's launch calls: the
+hand-over's note and the hand-back, the launch data within its 1,020 bytes,
+the engine's version file, the words file, a profile's id within 42
+characters, the game and the mods in their folders, DXController always on,
+anti-aliasing Off;
 `test_xdg` the XDG folders, the spec's
 defaults where none is set. `test_settings` takes the registry's rows
 through each codec, both generations of the system ini, the numbers, the

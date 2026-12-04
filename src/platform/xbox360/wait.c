@@ -61,6 +61,12 @@ int dxl_wait(dxl_wake *const *wakes, int n, dxl_instance *inst, int ms) {
         int rc = ms < 0 ? pthread_cond_wait(&changed, &lock) : pthread_cond_timedwait(&changed, &lock, &until);
         bits = set_bits(wakes, n);
         if (rc == ETIMEDOUT) break;
+        if (rc != 0 && !bits) {
+            /* It cannot wait (xsdk's condition not made): -1, not a loop
+             * that turns for ever */
+            pthread_mutex_unlock(&lock);
+            return -1;
+        }
     }
     pthread_mutex_unlock(&lock);
     return bits;

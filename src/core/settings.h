@@ -100,6 +100,16 @@ int dxl_settings_engine_generation(const dxl_ini *system);
 
 /* The anti-aliasing row, the one no_msaa holds at Off (dxl_stores). */
 #define DXL_ANTIALIAS_ROW "graphics.antialias"
+/* A port whose GPU draws no multisampling (port.cmake's DXL_NO_MSAA: the
+ * Xbox 360's, vulkan4xenon sampling one sample alone; bugs.md LPORT.28):
+ * no_msaa always, the row's default Off. */
+#ifdef DXL_NO_MSAA
+#define DXL_PORT_NO_MSAA 1
+#define DXL_ANTIALIAS_DEF "Off"
+#else
+#define DXL_PORT_NO_MSAA 0
+#define DXL_ANTIALIAS_DEF "MSAA4x"
+#endif
 /* DXController's, the Controller page's first (core/dxcontroller.h). */
 #define DXL_DXC_ROW "pad.dxcontroller"
 

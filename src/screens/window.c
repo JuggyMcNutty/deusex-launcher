@@ -925,6 +925,7 @@ static int open_window(dxl_window *w, dxl_run *r) {
     }
     if (!w->renderer) {
         dxl_log("no renderer (%s): the software one", SDL_GetError());
+        SDL_SetHint(SDL_HINT_FRAMEBUFFER_ACCELERATION, "0");
         w->renderer = SDL_CreateRenderer(w->window, SDL_SOFTWARE_RENDERER);
     }
     if (!w->renderer) {
@@ -1159,13 +1160,37 @@ void dxl_window_free(dxl_window *w) {
  * started it from the desktop and has no terminal to read; with the reason
  * the window did not open, where it did not. None for a UI script's run,
  * which has no one to answer it. */
-static void stopped(void *ctx, const char *message) {
+/* The message on the window itself, where the system has no message box
+ * (the Xbox 360's SDL has none): a panel and Quit, until it is answered or
+ * the run is stopped. None where the window will not open either. */
+static void stopped_on_screen(dxl_window *w, dxl_run *r, const char *text) {
+    if (!r || !r->session.ini || !r->session.data_dir || open_window(w, r) != 0) return;
+    dxl_ui *ui = &w->shell.ui;
+    dxl_ui_forget(ui);
+    for (int answered = 0; !answered;) {
+        dxl_ui_input_begin(ui);
+        SDL_Event e;
+        if (SDL_WaitEventTimeout(&e, 100)) {
+            dxl_ui_event(ui, &e);
+            while (SDL_PollEvent(&e)) dxl_ui_event(ui, &e);
+        }
+        if (w->stop && *w->stop) break;
+        SDL_SetRenderDrawColor(w->renderer, 0, 0, 0, 255);
+        SDL_RenderClear(w->renderer);
+        answered = dxl_shell_stopped_frame(&w->shell, now_s(), text);
+        SDL_RenderPresent(w->renderer);
+    }
+}
+
+static void stopped(void *ctx, dxl_run *r, const char *message) {
     dxl_window *w = ctx;
     if (w->script) return;
     char text[900];
     snprintf(text, sizeof text, "%s%s%s", message, w->failed[0] ? "\n\n" : "", w->failed);
-    if (!SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "DXLauncher", text, NULL))
+    if (!SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "DXLauncher", text, NULL)) {
         dxl_log("no message box: %s", SDL_GetError());
+        stopped_on_screen(w, r, text);
+    }
 }
 
 void dxl_window_ui(dxl_window *w, dxl_run_ui *ui) {

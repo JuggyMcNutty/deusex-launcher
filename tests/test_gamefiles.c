@@ -456,8 +456,9 @@ static int note_orphan_view(void *ctx, dxl_run *r, dxl_view which) {
     return 0;
 }
 static char orphan_message[512];
-static void note_orphan_stop(void *ctx, const char *message) {
+static void note_orphan_stop(void *ctx, dxl_run *r, const char *message) {
     (void)ctx;
+    (void)r;
     snprintf(orphan_message, sizeof orphan_message, "%s", message);
 }
 static void test_launcher_killed_alone(void) {
@@ -942,8 +943,9 @@ static int not_answered(void *ctx, dxl_run *r, dxl_view which) {
  * LAPP.23). */
 static char stopped_message[512];
 static int stopped_calls;
-static void note_stopped(void *ctx, const char *message) {
+static void note_stopped(void *ctx, dxl_run *r, const char *message) {
     (void)ctx;
+    (void)r;
     stopped_calls++;
     snprintf(stopped_message, sizeof stopped_message, "%s", message);
 }

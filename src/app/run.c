@@ -183,8 +183,19 @@ int dxl_engine_check(const char *engine, dxl_engine_version *v, char *brief, siz
     char *argv[] = { (char *)engine, "--version", NULL };
     char out[1024], errs[1024];
     int status = 0;
-    dxl_err e;
+    dxl_err e = { "" };
     int rc = dxl_run_capture(argv, VERSION_TIMEOUT_MS, out, sizeof out, errs, sizeof errs, &status, &e);
+#ifdef DXL_HANDBACK
+    /* A console's engine is asked nothing: its version is the file its build
+     * writes beside its title (platform/xbox360/process.c), and one without
+     * it says so, not "signal -1" */
+    if (rc != 0 && rc != DXL_RUN_TIMED_OUT) {
+        snprintf(brief, brief_size, "no version file");
+        snprintf(why, size, "%s has no DXEngine.version beside it, which says what it can do: the engine's files go "
+                 "together (%s).", engine, dxl_err_msg(&e));
+        return -1;
+    }
+#endif
     if (rc == DXL_RUN_TIMED_OUT) {
         snprintf(brief, brief_size, "gives no answer");
         snprintf(why, size, "%s gave no answer to --version in %d seconds: refusing it.", engine,
@@ -991,6 +1002,16 @@ static int join_address(dxl_run *r, const atomic_int *stop, char *why, size_t si
 #define RETURN_AFTER_PLAYING 0
 #endif
 
+/* Home whose window does not open is taken for none and the game played
+ * (bugs.md D.94), but on a console: the game's end starts the launcher
+ * again, Home due again, and the two would take turns with no way out but
+ * the console's own. */
+#ifdef DXL_HANDBACK
+#define HOME_MUST_SHOW 1
+#else
+#define HOME_MUST_SHOW 0
+#endif
+
 #ifdef DXL_HANDBACK
 /* A console's (port.cmake's DXL_HANDBACK, the note's path: the Xbox 360's):
  * the game is a title of its own, which this one ends to start
@@ -1000,10 +1021,18 @@ static int join_address(dxl_run *r, const atomic_int *stop, char *why, size_t si
  * run as dxl_play's return would (dxl_run_main). */
 #define HANDBACK_MAX 1024
 
+/* A start that found a hand-over's note or a game's hand-back: its lines
+ * go after the launcher's log of the game's start, not in its place */
+static int handover_seen;
+
 static void handover_note(const dxl_run *r, const char *log) {
     char note[PATH_MAX + 512];
-    int n = snprintf(note, sizeof note, "[Handover]\nProfile=%s\nLog=%s\nUrl=%s\n", r->session.profile.id,
-                     log ? log : "", r->url);
+    /* Where it started, a server's password left out, as the last run's
+     * record leaves it out: the note stays on the drive if the game never
+     * hands back */
+    const char *pw = strstr(r->url, "?password=");
+    int n = snprintf(note, sizeof note, "[Handover]\nProfile=%s\nLog=%s\nUrl=%.*s\n", r->session.profile.id,
+                     log ? log : "", pw ? (int)(pw - r->url) : (int)strlen(r->url), r->url);
     char *dir = dxl_path_dirname(DXL_HANDBACK);
     dxl_path_mkdirs(dir);
     free(dir);
@@ -1024,25 +1053,32 @@ static int handed_back(dxl_play_result *played, char *profile, size_t psize, cha
     char back[HANDBACK_MAX];
     int has_back = dxl_game_handback(back, sizeof back) != 0;
     dxl_ini *note = dxl_ini_load_utf8(DXL_HANDBACK, NULL);
-    if (!note) {
-        if (has_back) dxl_log("a game's hand-back with no note of its start: passed over");
-        return 0;
+    handover_seen = has_back || note != NULL;
+    if (profile && psize) profile[0] = '\0';
+    if (log && lsize) log[0] = '\0';
+    if (note) {
+        const char *v;
+        char kept_log[PATH_MAX];
+        snprintf(kept_log, sizeof kept_log, "%s", (v = dxl_ini_get(note, "Handover", "Log")) ? v : "");
+        if (has_back) {
+            snprintf(profile, psize, "%s", (v = dxl_ini_get(note, "Handover", "Profile")) ? v : "");
+            snprintf(url, usize, "%s", (v = dxl_ini_get(note, "Handover", "Url")) ? v : "");
+            snprintf(log, lsize, "%s", kept_log);
+        }
+        dxl_ini_free(note);
+        remove(DXL_HANDBACK);
+        dxl_err e;
+        if (kept_log[0] && dxl_path_copy(DXL_GAME_LOG, kept_log, &e) != 0)
+            dxl_log("warning: the game's log not kept: %s", dxl_err_msg(&e));
+    } else if (has_back) {
+        /* The note was not written (a full drive): the game's end is still
+         * one, recorded for the profile in use, its log and start unknown,
+         * where passing it over left Running.ini and a clean game's end on
+         * Recovery */
+        dxl_log("a game's hand-back with no note of its start: its end the profile in use's");
     }
-    const char *v;
-    char kept_log[PATH_MAX];
-    snprintf(kept_log, sizeof kept_log, "%s", (v = dxl_ini_get(note, "Handover", "Log")) ? v : "");
-    if (has_back) {
-        snprintf(profile, psize, "%s", (v = dxl_ini_get(note, "Handover", "Profile")) ? v : "");
-        snprintf(url, usize, "%s", (v = dxl_ini_get(note, "Handover", "Url")) ? v : "");
-        snprintf(log, lsize, "%s", kept_log);
-    }
-    dxl_ini_free(note);
-    remove(DXL_HANDBACK);
-    dxl_err e;
-    if (kept_log[0] && dxl_path_copy(DXL_GAME_LOG, kept_log, &e) != 0)
-        dxl_log("warning: the game's log not kept: %s", dxl_err_msg(&e));
     if (!has_back) {
-        dxl_log("the last game handed nothing back: Running.ini says how it went");
+        if (handover_seen) dxl_log("the last game handed nothing back: Running.ini says how it went");
         return 0;
     }
     memset(played, 0, sizeof *played);
@@ -1109,6 +1145,12 @@ static int play(dxl_run *r, const dxl_run_ui *ui, atomic_int *stop, const dxl_en
         handover_note(r, log);
 #endif
         dxl_play(&req, &r->played);
+#ifdef DXL_HANDBACK
+        /* Back here, the game was not handed over (its words too many, its
+         * title not there): no game's note left for the next start to take
+         * for one that never handed back, an older game's log with it */
+        if (!r->played.started) remove(DXL_HANDBACK);
+#endif
     } else {
         /* No game: why, as a start that failed says it. */
         memset(&r->played, 0, sizeof r->played);
@@ -1211,7 +1253,14 @@ int dxl_run_main(int argc, char **argv, const dxl_run_ui *ui, atomic_int *stop) 
         free(id);
         goto done;
     }
+#ifdef DXL_HANDBACK
+    /* A game's end is this start's: after the log of its start */
+    open_log(r, busy || handover_seen);
+    if (resuming)
+        dxl_log("the game handed back: %d%s", r->played.status, r->played.clean ? ", cleanly" : "");
+#else
     open_log(r, busy);
+#endif
     dxl_log("Init: command line: %s", r->words);
     /* A game that would have taken the line still plays, but no launcher
      * took it: its own was killed, the game holding the mark (bugs.md
@@ -1328,7 +1377,7 @@ int dxl_run_main(int argc, char **argv, const dxl_run_ui *ui, atomic_int *stop) 
         if (r->view != DXL_VIEW_NONE) {
             if (ui && ui->view) {
                 int v = ui->view(ui->ctx, r, r->view);
-                if (v == DXL_VIEW_UNANSWERED && r->view == DXL_VIEW_HOME && !(stop && *stop)) {
+                if (v == DXL_VIEW_UNANSWERED && r->view == DXL_VIEW_HOME && !(stop && *stop) && !HOME_MUST_SHOW) {
                     /* Home is only a way to play: one whose window does not
                      * open (why, logged as it failed) is taken for none,
                      * and the game played, as --play plays it (bugs.md
@@ -1455,7 +1504,7 @@ int dxl_run_main(int argc, char **argv, const dxl_run_ui *ui, atomic_int *stop) 
 done:
     if (r->message[0] && !r->opt.dry) {
         fprintf(stderr, "%s\n", r->message);
-        if (ui && ui->stopped) ui->stopped(ui->ctx, r->message);
+        if (ui && ui->stopped) ui->stopped(ui->ctx, r, r->message);
     }
     dxl_log("Exit (%d)", rc);
     dxl_log_close();

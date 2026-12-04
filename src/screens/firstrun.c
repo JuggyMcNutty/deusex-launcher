@@ -331,6 +331,17 @@ static void begun(dxl_shell *s, const dxl_import *made) {
     s->result = 1;
 }
 
+/* A mod's profile not made on a console, whose Mods makes it at a switch
+ * with no page of its own to try again from: the profile before it in use
+ * again, where the session would stay on one that is not there, Play off. */
+static void not_made(dxl_shell *s) {
+#ifdef DXL_MODS_FOLDER
+    if (s->making && s->making_mod.dir) dxl_shell_making_cancel(s);
+#else
+    (void)s;
+#endif
+}
+
 void dxl_shell_make_now(dxl_shell *s) {
     const dxl_mod *mod = s->making_mod.dir ? &s->making_mod : NULL;
     /* In the window's worker, the window live meanwhile; offscreen, or with
@@ -339,6 +350,7 @@ void dxl_shell_make_now(dxl_shell *s) {
     dxl_import done;
     dxl_err e;
     if (dxl_session_make_profile(&s->run->session, &s->chosen, mod, s->begin_name, &done, &e) != 0) {
+        not_made(s);
         dxl_shell_message(s, "The profile was not made", "%s", dxl_err_msg(&e));
         return;
     }
@@ -509,6 +521,7 @@ void dxl_shell_copied(dxl_shell *s, dxl_profile *profile, dxl_made *made, const 
     s->copying = 0;
     if (error) {
         dxl_profile_free(profile);
+        not_made(s);
         if (cancelled) dxl_shell_toast(s, "The profile was not made: its copy was cancelled.");
         else dxl_shell_message(s, "The profile was not made", "%s", error);
         return;
@@ -518,6 +531,7 @@ void dxl_shell_copied(dxl_shell *s, dxl_profile *profile, dxl_made *made, const 
     dxl_err e;
     if (dxl_session_made_profile(ss, &s->chosen, s->making_mod.dir ? &s->making_mod : NULL, s->begin_name, made,
                                  done, &e) != 0) {
+        not_made(s);
         dxl_shell_message(s, "The profile was not made", "%s", dxl_err_msg(&e));
         return;
     }

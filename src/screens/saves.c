@@ -211,10 +211,17 @@ void dxl_page_saves(dxl_shell *s, dxl_rect r) {
     if (ui->focus == del_id)
         why = "The save deleted for good: there is no trash to put it back from.";
     if (!can_load && l->count)
+#ifdef DXL_GAME_FOLDER
+        why = !ss->install.ok ? "The game is not there to play: it goes in the Game folder beside DXLauncher."
+              : s->profile_mod < 0 ? "The profile's mod is not in the Mods folder: put it back, or use another profile."
+              : s->engine_ok ? "This engine starts on no save: a DXEngine with the loadgame-url feature does."
+                             : "No engine to play with: its files go beside DXLauncher's.";
+#else
         why = !ss->install.ok ? "The profile's game is not there to play: Home sets it right."
               : s->profile_mod < 0 ? "The profile's mod is not there to play: Home sets it right."
               : s->engine_ok ? "This engine starts on no save: a DXEngine with the loadgame-url feature does."
                              : "No engine to play with: Home sets it right.";
+#endif
     if (why) dxl_paragraph_typed(ui, help_r, DXL_FONT_SMALL, why, t->help, ui->focus_since);
 
     if (dxl_shell_answer(s, del_id) == 1 && chosen) {

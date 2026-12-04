@@ -27,6 +27,10 @@ add_compile_options(-mstrict-align)
 # is SDL's fallback, and launcher.ini's [Launcher] RenderDriver=software
 # asks for it.
 set(DXL_PORT_SYSTEM_LIBS "${X360_PREFIX}/lib/libvulkan4xenon.a" m)
+# The menu art by its nearest texel: SDL's pixel-art scale mode is a path of
+# its Vulkan renderer's shaders the port's own leave out (sdl3/vulkan), which
+# would draw it by linear sampling, blurred (src/ui/art.c)
+add_compile_definitions(DXL_ART_NEAREST)
 # The Controller page's pad held still at rest, so the page is drawn again
 # only as something moves (src/screens/controller.c; bugs.md LUI.23)
 add_compile_definitions(DXL_PAD_STILL)
@@ -64,6 +68,10 @@ add_compile_definitions(DXL_EXE_SUFFIX=".xex")
 # or engine to choose; the mods in the Mods folder beside them, each one a
 # toggle on Mods (src/app/run.c, src/screens/{firstrun,home,mods}.c).
 add_compile_definitions(DXL_GAME_FOLDER="game:/Game" DXL_MODS_FOLDER="game:/Mods")
+# No multisampling: vulkan4xenon samples one sample alone, so the engine
+# draws every choice as Off (bugs.md LPORT.28). The Anti-aliasing row shows
+# Off alone, and a preset or a new profile writes Off (src/core/settings.h).
+add_compile_definitions(DXL_NO_MSAA)
 # DXController always on, with no option: the pad is the console's only way
 # in, and the mod makes every menu of the game's the pad's
 # (src/core/dxcontroller.c, src/screens/controller.c).

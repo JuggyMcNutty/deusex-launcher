@@ -19,9 +19,12 @@ static const SDL_Rect WORDMARK = { 32, 334, 448, 56 };
 static const char WORDMARK_STEAM_SHA1[] = "e79c3ceb291988c82f86051a9573e60b093cdfd9";
 static const SDL_Rect WORDMARK_STEAM = { 10, 279, 488, 62 };
 
-/* Pixel art scaled with its edges kept, where this SDL has the mode. */
+/* Pixel art scaled with its edges kept, where this SDL has the mode; by
+ * its nearest texel where the port's renderer has not (DXL_ART_NEAREST: the
+ * Xbox 360's shaders, ports/xbox360/sdl3/vulkan, which would draw the mode
+ * blurred). */
 static void pixel_art(SDL_Texture *t) {
-#if SDL_VERSION_ATLEAST(3, 4, 0)
+#if SDL_VERSION_ATLEAST(3, 4, 0) && !defined(DXL_ART_NEAREST)
     if (!SDL_SetTextureScaleMode(t, SDL_SCALEMODE_PIXELART)) SDL_SetTextureScaleMode(t, SDL_SCALEMODE_NEAREST);
 #else
     SDL_SetTextureScaleMode(t, SDL_SCALEMODE_NEAREST);

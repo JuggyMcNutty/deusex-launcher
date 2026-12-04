@@ -143,7 +143,7 @@ void dxl_fs_roots_free(char **roots) {
 
 char *dxl_fs_temp_dir(void) { return dxl_xstrdup("game:/DXLauncher/tmp"); }
 
-int dxl_fs_set_mtime(const char *path, long when) {
+int dxl_fs_set_mtime(const char *path, long long when) {
     struct timeval tv[2] = { { when, 0 }, { when, 0 } };
     return utimes(path, tv);
 }
@@ -161,6 +161,7 @@ int dxl_fs_remove_tree(const char *path) {
     struct stat st;
     if (stat(path, &st) != 0) return errno == ENOENT ? 0 : -1;
     if (!S_ISDIR(st.st_mode)) return unlink(path);
+    char *last = NULL;
     for (;;) {
         DIR *d = opendir(path);
         if (!d) break;
@@ -173,9 +174,17 @@ int dxl_fs_remove_tree(const char *path) {
         }
         closedir(d);
         if (!child) break;
-        int rc = dxl_fs_remove_tree(child);
-        free(child);
-        if (rc != 0) return -1;
+        /* The entry just removed listed again (a file another handle holds,
+         * gone only as that closes): a failure, not a loop that never ends */
+        int again = last && !strcmp(last, child);
+        int rc = again ? -1 : dxl_fs_remove_tree(child);
+        free(last);
+        last = child;
+        if (rc != 0) {
+            free(last);
+            return -1;
+        }
     }
+    free(last);
     return rmdir(path);
 }

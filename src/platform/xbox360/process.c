@@ -33,21 +33,25 @@ extern char **environ;
  * SDL_GAMECONTROLLERCONFIG_FILE, no longer cut at their first line nor past
  * the launch data's 1,020 bytes; any other such value is refused, as a word
  * of lines is (bugs.md LPORT.25). */
+/* Why the launch data was not made: too long for a title's, a word or a
+ * value of lines, the pad mappings' file not written */
+enum { LAUNCH_LONG = -1, LAUNCH_LINES = -2, LAUNCH_PADS = -3 };
+
 static int env_word(const char *e, char *data, size_t size, size_t *used) {
     static const char pads[] = "SDL_GAMECONTROLLERCONFIG=";
     char word[sizeof "SDL_GAMECONTROLLERCONFIG_FILE=" + sizeof DXL_ENGINE_PADS];
     if (strchr(e, '\n')) {
-        if (strncmp(e, pads, sizeof pads - 1)) return -1;
+        if (strncmp(e, pads, sizeof pads - 1)) return LAUNCH_LINES;
         char *dir = dxl_path_dirname(DXL_ENGINE_PADS);
         dxl_path_mkdirs(dir);
         free(dir);
         FILE *f = fopen(DXL_ENGINE_PADS, "wb");
-        if (!f) return -1;
+        if (!f) return LAUNCH_PADS;
         const char *v = e + sizeof pads - 1;
         size_t len = strlen(v);
         int ok = fwrite(v, 1, len, f) == len;
         if (fclose(f) != 0) ok = 0;
-        if (!ok) return -1;
+        if (!ok) return LAUNCH_PADS;
         snprintf(word, sizeof word, "SDL_GAMECONTROLLERCONFIG_FILE=%s", DXL_ENGINE_PADS);
         e = word;
     }
@@ -63,14 +67,16 @@ static int launch_data(char *const argv[], char *const env[], char *data, size_t
      * --env=, src/main.c), as a desktop's child inherits them */
     for (char **e = environ; e && *e; e++) {
         if (strncmp(*e, "DXE_", 4) && strncmp(*e, "DXCAP_", 6)) continue;
-        if (env_word(*e, data, size, &used) != 0) return -1;
+        int rc = env_word(*e, data, size, &used);
+        if (rc != 0) return rc;
     }
     for (size_t i = 0; env && env[i]; i++) {
         if (!strchr(env[i], '=')) continue;
-        if (env_word(env[i], data, size, &used) != 0) return -1;
+        int rc = env_word(env[i], data, size, &used);
+        if (rc != 0) return rc;
     }
     for (size_t i = 1; argv[i]; i++) {
-        if (strchr(argv[i], '\n')) return -1;
+        if (strchr(argv[i], '\n')) return LAUNCH_LINES;
         int n = snprintf(data + used, size - used, "%s\n", argv[i]);
         if (n < 0 || (size_t)n >= size - used) return -1;
         used += (size_t)n;
@@ -87,6 +93,14 @@ int dxl_game_start_argv(dxl_game *g, char *const argv[], char *const env[], cons
     memset(g, 0, sizeof *g);
     char data[XSDK_LAUNCH_DATA_MAX_BYTES];
     int size = launch_data(argv, env, data, sizeof data);
+    if (size == LAUNCH_LINES) {
+        dxl_err_set(err, "a word of the game's holds a line break, which a title's launch data cannot carry");
+        return -1;
+    }
+    if (size == LAUNCH_PADS) {
+        dxl_err_set(err, "the pad mappings' file was not written (%s): %s", DXL_ENGINE_PADS, strerror(errno));
+        return -1;
+    }
     if (size < 0) {
         dxl_err_set(err, "the game's words are more than the %d bytes a title's launch data holds",
                     XSDK_LAUNCH_DATA_MAX_BYTES);

@@ -424,7 +424,9 @@ static void left_panel(dxl_shell *s, dxl_rect r, const pad_entry *pads, int n, i
     if (g && !ui->capture_id && !ui->text_id && !ui->pads_off) {
         float rx = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHTX) / 32767.0f;
         if (fabsf(rx) > 0.3f) {
-            s->pad_yaw += rx * ui->dt * 1.5f;
+            /* A frame's time at most: a page drawn only as something moves
+             * (DXL_PAD_STILL) comes back with seconds since its last */
+            s->pad_yaw += rx * (ui->dt < 0.05f ? ui->dt : 0.05f) * 1.5f;
             dxl_ui_animate(ui);
         }
     }
@@ -556,7 +558,13 @@ void dxl_page_controller(dxl_shell *s, dxl_rect area, const char **why, const dx
     }
     char dxc_why[400] = "";
     int able = dxc && dxc_able(s, dxc_why, sizeof dxc_why);
+#ifdef DXL_DXC_ALWAYS
+    /* Always on there (dxl_dxc_option), whatever a profile.ini brought from
+     * a PC says */
+    dxc_shown = able;
+#else
     dxc_shown = able && dxl_setting_bool(&s->stores, dxc);
+#endif
     int buttons = (int)dxl_pad_button_count(), first = 4, full = first + buttons + tuning + 1;
     /* DXController's rows: its own, the test and the wizard; the console's
      * pad is mapped always, so there the wizard is none of them. */

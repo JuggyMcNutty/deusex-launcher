@@ -26,6 +26,14 @@
 /* A server's game port, when an address names none: the game's own. */
 #define GAME_PORT 7790
 
+/* Nothing to play a server with: where it is set right, a console's game
+ * and engine having their places */
+#ifdef DXL_GAME_FOLDER
+#define NOTHING_TO_PLAY "No game or engine to play with: the game goes in the Game folder beside DXLauncher."
+#else
+#define NOTHING_TO_PLAY "No game or engine to play with: Home sets it right."
+#endif
+
 static const char *const sorts[DXL_SORT_COUNT] = { "By ping", "By players", "By name" };
 enum { SHOW_ALL, SHOW_PLAYERS, SHOW_NOT_FULL, SHOW_OPEN, SHOW_FAVOURITES, SHOW_LAN, SHOW_COUNT };
 static const char *const shows[SHOW_COUNT] = { "All servers", "With players", "Not full", "No password", "Favourites",
@@ -371,7 +379,7 @@ void dxl_page_servers(dxl_shell *s, dxl_rect r) {
                 chosen = i;
             }
             if (hits & DXL_HIT_FOCUSED)
-                why = !playable ? "No game or engine to play with: Home sets it right."
+                why = !playable ? NOTHING_TO_PLAY
                       : v->state == DXL_SERVER_ANSWERED ? "Enter or a click joins it."
                                                         : "It has not answered: joining it may not work.";
             if ((hits & DXL_HIT_ACTIVATED) && !follow) join = shown[i];
@@ -471,7 +479,7 @@ void dxl_page_servers(dxl_shell *s, dxl_rect r) {
         s->join_link[0] = '\0';
         char text[400];
         snprintf(text, sizeof text, "A link asks to join the server at %s.%s", s->link_asked,
-                 playable ? "" : " There is no game or engine to play with yet: Home sets it right.");
+                 playable ? "" : " " NOTHING_TO_PLAY);
         if (playable) dxl_shell_confirm(s, link_id, "Join this server?", text, "Join", "Not now");
         else dxl_shell_message(s, "Not joined", "%s", text);
     }

@@ -411,7 +411,7 @@ void dxl_page_settings(dxl_shell *s, dxl_rect r) {
         dxl_paragraph(ui, r, DXL_FONT_BODY, "There is no profile to keep settings in yet.", t->warn);
         return;
     }
-    s->stores.no_msaa = s->probe_state == 2 && dxl_gpu_msaa_broken(&s->probe);
+    s->stores.no_msaa = DXL_PORT_NO_MSAA || (s->probe_state == 2 && dxl_gpu_msaa_broken(&s->probe));
     int pages = (int)dxl_settings_page_count();
     const char *names[16];
     for (int i = 0; i < pages && i < 16; i++) names[i] = dxl_settings_page((size_t)i);
@@ -460,8 +460,12 @@ void dxl_page_settings(dxl_shell *s, dxl_rect r) {
         if (now[0]) why = now;
     }
     if (!why && focused && !strcmp(focused->id, DXL_ANTIALIAS_ROW) && s->stores.no_msaa) {
-        snprintf(now, sizeof now, "Off, and kept off: this GPU, %s, resolves multisampling into speckle at the "
-                 "edges of what it draws.", s->probe.vulkan_device);
+        if (DXL_PORT_NO_MSAA)
+            snprintf(now, sizeof now, "Off, and kept off: this GPU draws one sample alone, so multisampling "
+                     "would change nothing.");
+        else
+            snprintf(now, sizeof now, "Off, and kept off: this GPU, %s, resolves multisampling into speckle at "
+                     "the edges of what it draws.", s->probe.vulkan_device);
         why = now;
     }
     if (why) dxl_paragraph_typed(ui, help_r, DXL_FONT_SMALL, why, t->help, ui->focus_since);
@@ -478,7 +482,11 @@ void dxl_page_settings(dxl_shell *s, dxl_rect r) {
                           DXL_W_PRIMARY | (refused ? DXL_W_DISABLED : 0));
     if (refused) {
         char said[300];
+#ifdef DXL_GAME_FOLDER
+        snprintf(said, sizeof said, "The engine: %s. Its files go beside DXLauncher's.", s->engine_brief);
+#else
         snprintf(said, sizeof said, "The engine: %s. The Launcher page has another.", s->engine_brief);
+#endif
         dxl_rect beside = { buttons.x + 16, buttons.y, buttons.w - 32, buttons.h };
         dxl_label(ui, beside, DXL_FONT_SMALL, said, t->bad, DXL_W_RIGHT | DXL_W_MAY_CUT);
     }

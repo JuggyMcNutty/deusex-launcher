@@ -97,7 +97,7 @@ void   dxl_fs_roots_free(char **roots);
  * caller frees. */
 char *dxl_fs_temp_dir(void);
 /* A file's time of its last change, in seconds since the epoch. */
-int   dxl_fs_set_mtime(const char *path, long when);
+int   dxl_fs_set_mtime(const char *path, long long when);
 /* A file, or a folder and all in it; 0 when nothing is left there. */
 int   dxl_fs_remove_tree(const char *path);
 
