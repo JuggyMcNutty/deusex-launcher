@@ -1363,3 +1363,6 @@ Each open in Port Ex Machina's
 - **LCORE.45**: a mod made of several folders, its packages building on
   another folder's, is not judged for native code of its own before its
   profile is made.
+- **LUI.25**: on the console a UI script's `shot` saves no picture of the
+  window, vulkan4xenon refusing the copy that reads it back; xbdm's
+  screenshot takes the page.
