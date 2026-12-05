@@ -93,6 +93,14 @@ char *dxl_mod_folder(const char *value, const char *game_system_dir, const dxl_m
  * kept as it is. */
 void dxl_mod_set_paths(dxl_ini *sys, const char *game_system_dir, const dxl_mod *m);
 
+/* The paths a profile of the mod m would play with, for the engine's audit
+ * of its natives: the ini a profile is made from -- the mod's own, else the
+ * game's DeusEx.ini, else its Default.ini -- with the mod's paths made in it
+ * (dxl_mod_set_paths); NULL where there is
+ * no ini to make them from. A mod of several folders (GMDX's HDTP) has its
+ * packages' imports found there, as its game would. Caller frees. */
+dxl_ini *dxl_mod_audit_ini(const char *game_system_dir, const dxl_mod *m);
+
 /* path with from, the whole of it or a folder it begins with, by its text,
  * made to; NULL where it does not begin so. Caller frees. */
 char *dxl_mod_rebased(const char *path, const char *from, const char *to);
