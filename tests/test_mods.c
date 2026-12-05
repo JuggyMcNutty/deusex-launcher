@@ -371,6 +371,47 @@ static void test_paths(void) {
 }
 
 
+/* The audit's paths: a profile's of the mod's, its other folders among them
+ * (bugs.md LCORE.45) -- GameMod's own ini's, HDTP's beside it; Bare, with no
+ * ini, the game's after its own; no ini with paths anywhere, none. */
+static void test_audit_ini(void) {
+    dxl_mod m;
+    char *d = at("game/GameMod");
+    dxl_mod_check(d, &m, NULL);
+    dxl_ini *ini = dxl_mod_audit_ini(system_dir, &m);
+    CHECK(ini != NULL);
+    const char *v[16];
+    size_t n = ini ? dxl_ini_get_all(ini, "Core.System", "Paths", v, 16) : 0;
+    CHECK_INT(n, 6);
+    char *a = at("game/GameMod/System/*.u");
+    if (n == 6) {
+        CHECK_STR(v[0], a);
+        CHECK_STR(v[5], "..\\HDTP\\System\\*.u");
+    }
+    free(a);
+    dxl_ini_free(ini);
+    dxl_mod_free(&m);
+    free(d);
+
+    d = at("home/data/dxlauncher/mods/Bare");
+    dxl_mod_check(d, &m, NULL);
+    ini = dxl_mod_audit_ini(system_dir, &m);
+    n = ini ? dxl_ini_get_all(ini, "Core.System", "Paths", v, 16) : 0;
+    CHECK_INT(n, 5);
+    a = at("home/data/dxlauncher/mods/Bare/System/*.u");
+    if (n == 5) {
+        CHECK_STR(v[0], a);
+        CHECK_STR(v[2], "..\\System\\*.u");
+    }
+    free(a);
+    dxl_ini_free(ini);
+    char *none = at("nowhere/System");
+    CHECK(dxl_mod_audit_ini(none, &m) == NULL);
+    free(none);
+    dxl_mod_free(&m);
+    free(d);
+}
+
 /* The first Paths= line, the mod's: dxl_ini_get gives the last, the value
  * the engine reads for a key given once. */
 static const char *first_path(const dxl_ini *sys) {
@@ -751,6 +792,7 @@ TEST_MAIN_BEGIN
     RUN(test_find);
     RUN(test_folders);
     RUN(test_paths);
+    RUN(test_audit_ini);
     RUN(test_import);
     RUN(test_defaults);
     RUN(test_overlay);
