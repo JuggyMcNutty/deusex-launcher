@@ -63,7 +63,9 @@ A file the launcher writes is written whole or not at all, the icon's PNGs
 too: to a new file beside it, synced, then renamed over it
 (`dxl_path_write_atomic`), its name the launcher's own (`.<file>.dxl-` and
 six characters), one that a write killed before its rename left there swept
-by the file's next write once a minute old; a link is written
+by the file's next write once a minute old (on the console, which has
+no links, `.dxl-<time>-<n>.tmp`, swept by the next write in its folder);
+a link is written
 through, its target replaced, or made where the link points when it is not
 there yet, and the link kept;
 one that cannot be followed, a loop, is refused. It keeps the mode the old
@@ -258,7 +260,9 @@ Mods lists them, the game's folder's too, each a switch
 profile of its own, made at its first switch, at once, its name the mod's
 and its choices the console's defaults; off, the profile that plays the
 game with no mod again, `default` first. One is on at a time, a mod's
-packages being the game's in their place. The engine cannot be asked of a
+packages being the game's in their place. A profile whose mod has left
+the Mods folder has a row of its own there, on, by the folder's name,
+whose switch off is the same. The engine cannot be asked of a
 mod's natives there, one title running at a time: a mod is listed as
 playable, and one with native code of its own stops the game where it calls
 it, Recovery saying so. The rest of this section is the host's build's.
@@ -991,8 +995,10 @@ launcher's title again with those lines and `status <code>` as its launch
 data, the hand-back. The launcher's next start reads the two
 (`DXL_HANDBACK`, `src/app/run.c`): the engine's log, its title's own
 `game:/DXEngine.log` (`DXL_GAME_LOG`), copied into the profile's
-`last-run.log`, the note removed, and the game's end recorded from the
-hand-back as a desktop's wait on the game records it -- `LastRun.ini`,
+`last-run.log`, the note removed, and the game's end recorded for the
+note's profile, the one played, whatever `--profile=` `DXLauncher.args`
+gives (said in `launcher.log`), from the hand-back as a desktop's wait on
+the game records it -- `LastRun.ini`,
 `Running.ini` removed after a clean end -- then Home again by default
 (Back here after playing). A hand-back with no note, the note not written,
 is still the game's end, the profile in use's. The start that takes a
