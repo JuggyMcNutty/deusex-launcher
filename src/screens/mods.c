@@ -318,6 +318,18 @@ static void console_mods(dxl_shell *s, dxl_rect r) {
     const char *why = NULL;
     char text[1600];
     int toggled = -1;
+    /* The profile in use plays a mod that has left the Mods folder: a row of
+     * its own, on, whose switch off takes the game's own profile again, as
+     * any mod's does (no mod's row would be on, nor turn it off) */
+    const char *gone = dxl_profile_get(&s->run->session.profile, "Mod");
+    if (gone && *gone) {
+        for (int i = 0; i < s->mods.count; i++)
+            if (!strcmp(gone, s->mods.items[i].dir)) gone = NULL;
+    } else {
+        gone = NULL;
+    }
+    int rows = s->mods.count + (gone ? 1 : 0);
+    int gone_off = 0;
     /* A mod's profile being copied: no other switch meanwhile, which would
      * take the copy's names for its own */
     if (s->copying) {
@@ -326,7 +338,7 @@ static void console_mods(dxl_shell *s, dxl_rect r) {
         (void)buttons;
         return;
     }
-    if (!s->mods.count) {
+    if (!rows) {
         dxl_paragraph(ui, area, DXL_FONT_BODY,
                       "No mods yet. Put a mod's folder, the one with a System folder of its packages in it, in "
                       "the Mods folder beside DXLauncher, and come back here: each mod is a switch, on to play "
@@ -335,7 +347,27 @@ static void console_mods(dxl_shell *s, dxl_rect r) {
     } else {
         dxl_well(ui, area);
         dxl_list l;
-        dxl_list_begin(ui, &l, "mods", dxl_inset(area, 4), s->mods.count, ROW_H, DXL_LIST_WHOLE_ROWS);
+        dxl_list_begin(ui, &l, "mods", dxl_inset(area, 4), rows, ROW_H, DXL_LIST_WHOLE_ROWS);
+        if (gone) {
+            dxl_rect rr;
+            if (dxl_list_rect(&l, s->mods.count, &rr)) {
+                uint32_t id = dxl_list_row_id(&l, s->mods.count);
+                /* By its folder's name, as the mods' rows are named */
+                const char *shown = dxl_path_basename(gone);
+                char label[160];
+                snprintf(label, sizeof label, "%.*s (not in the Mods folder)", dxl_utf8_fit(shown, 100), shown);
+                int on = 1;
+                dxl_toggle(ui, id, rr, label, &on, 0);
+                if (ui->focus == id) {
+                    snprintf(text, sizeof text,
+                             "The profile in use plays %.*s, which is no longer in the Mods folder: switched off, "
+                             "the game plays without a mod again.",
+                             dxl_utf8_fit(shown, 100), shown);
+                    why = text;
+                }
+                if (!on) gone_off = 1;
+            }
+        }
         for (int i = 0; i < s->mods.count; i++) {
             dxl_rect rr;
             if (!dxl_list_rect(&l, i, &rr)) continue;
@@ -353,7 +385,12 @@ static void console_mods(dxl_shell *s, dxl_rect r) {
     }
     if (why) dxl_paragraph_typed(ui, help_r, DXL_FONT_SMALL, why, t->help, ui->focus_since);
     int back = dxl_button(ui, "mods back", dxl_cut_left(&buttons, 150), "Back", 0);
-    if (toggled >= 0) {
+    if (gone_off) {
+        char id[DXL_PROFILE_ID_MAX + 1], name[96];
+        if (plain_profile(s, id, sizeof id, name, sizeof name) == 0) dxl_shell_use_profile(s, id, name);
+        else dxl_shell_message(s, "No profile without a mod",
+                               "No profile plays the game without a mod: make one on Profiles.");
+    } else if (toggled >= 0) {
         if (mod_on(s, toggled)) {
             char id[DXL_PROFILE_ID_MAX + 1], name[96];
             if (plain_profile(s, id, sizeof id, name, sizeof name) == 0) dxl_shell_use_profile(s, id, name);

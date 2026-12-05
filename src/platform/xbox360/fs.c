@@ -11,6 +11,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -84,14 +85,40 @@ int dxl_fs_is_program(const char *path) {
 
 FILE *dxl_fs_open_log(const char *path) { return fopen(path, "ab"); }
 
+/* A temporary a power cut left in dir: one of ours (.dxl-<hex>-<n>.tmp)
+ * over a minute old, which no write still under way holds */
+static void sweep_stale(const char *dir) {
+    DIR *d = opendir(dir);
+    if (!d) return;
+    time_t now = time(NULL);
+    struct dirent *e;
+    while ((e = readdir(d))) {
+        const char *s = e->d_name;
+        size_t n = strlen(s);
+        if (strncmp(s, ".dxl-", 5) != 0 || n < 10 || strcmp(s + n - 4, ".tmp") != 0) continue;
+        int ours = 1;
+        for (const char *c = s + 5; c < s + n - 4; c++)
+            if (!strchr("0123456789abcdef-", *c)) ours = 0;
+        if (!ours) continue;
+        size_t m = strlen(dir) + n + 2;
+        char *full = dxl_xmalloc(m);
+        snprintf(full, m, "%s/%s", dir, s);
+        struct stat st;
+        if (stat(full, &st) == 0 && S_ISREG(st.st_mode) && now - st.st_mtime > 60) unlink(full);
+        free(full);
+    }
+    closedir(d);
+}
+
 /* Written beside it under a temporary name, then renamed over it, which
- * replaces it whole: a power cut leaves the old file or the new one. */
+ * replaces it whole: a power cut leaves the old file or the new one, and a
+ * temporary that the next write in the folder sweeps away. */
 int dxl_fs_write_atomic(const char *path, const void *data, size_t len, dxl_err *err) {
-    static unsigned serial;
+    static _Atomic unsigned serial;
     char *dir = dxl_path_dirname(path);
     size_t n = strlen(dir) + 32;
     char *tmp = dxl_xmalloc(n);
-    snprintf(tmp, n, "%s/.dxl-%lx-%u.tmp", dir, (unsigned long)time(NULL), serial++);
+    snprintf(tmp, n, "%s/.dxl-%lx-%u.tmp", dir, (unsigned long)time(NULL), atomic_fetch_add(&serial, 1u));
     int rc = -1;
     FILE *f = fopen(tmp, "wb");
     if (!f) {
@@ -112,6 +139,7 @@ int dxl_fs_write_atomic(const char *path, const void *data, size_t len, dxl_err 
         unlink(tmp);
         goto out;
     }
+    sweep_stale(dir);
     rc = 0;
 out:
     free(tmp);

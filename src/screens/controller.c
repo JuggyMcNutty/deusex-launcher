@@ -438,6 +438,9 @@ static void left_panel(dxl_shell *s, dxl_rect r, const pad_entry *pads, int n, i
     /* The model in the middle, the labels either side of it. */
     dxl_rect model = { in.x + label_w, in.y, in.w - 2 * label_w, in.h };
     if (s->pad_mesh_family != (int)kind) {
+        /* The kept picture is keyed by the mesh's place, which the new
+         * family's mesh may take: let go of */
+        dxl_pad3d_forget();
         dxl_padmesh_free(&s->pad_mesh);
         dxl_padmesh_build(&s->pad_mesh, (int)kind);
         s->pad_mesh_family = (int)kind;

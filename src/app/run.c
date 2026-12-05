@@ -668,6 +668,12 @@ static int first_run(dxl_run *r, const dxl_run_ui *ui, atomic_int *stop) {
      * there at once, as --game's below, with no first run's screens; with no
      * game there, the first run's one page says where it goes. */
     if (!r->opt.game) {
+        /* Its two folders made, an app unpacked from a release having
+         * neither: the player's to fill, the page naming the one */
+        dxl_fs_mkdir(DXL_GAME_FOLDER);
+#ifdef DXL_MODS_FOLDER
+        dxl_fs_mkdir(DXL_MODS_FOLDER);
+#endif
         dxl_install in;
         if (dxl_install_check(DXL_GAME_FOLDER, &in) == 0) r->opt.game = DXL_GAME_FOLDER;
         else dxl_log("no game in %s (%s): the first run's page says where it goes", DXL_GAME_FOLDER, in.problem);
@@ -1218,14 +1224,19 @@ int dxl_run_main(int argc, char **argv, const dxl_run_ui *ui, atomic_int *stop) 
         return DXL_RUN_EXIT_USAGE;
     }
 #ifdef DXL_HANDBACK
-    /* A handed-over game's end (handed_back): its profile opened, unless
-     * this start names one, its end recorded and taken as a game's end at
-     * the loop's first turn (6. The end) */
+    /* A handed-over game's end (handed_back): its profile opened, the one
+     * played, whatever profile DXLauncher.args names, so that its end and
+     * its Running.ini are that profile's; its end recorded and taken as a
+     * game's end at the loop's first turn (6. The end) */
     static char handed_profile[128];
     char handed_log[PATH_MAX];
     int resuming = handed_back(&r->played, handed_profile, sizeof handed_profile, handed_log, sizeof handed_log,
                                r->url, sizeof r->url);
-    if (resuming && handed_profile[0] && !r->opt.profile) r->opt.profile = handed_profile;
+    const char *args_profile = NULL;
+    if (resuming && handed_profile[0]) {
+        if (r->opt.profile && strcmp(r->opt.profile, handed_profile) != 0) args_profile = r->opt.profile;
+        r->opt.profile = handed_profile;
+    }
 #endif
     if (dxl_session_open(&r->session, r->opt.profile, &e) != 0) {
         fprintf(stderr, "%s\n", dxl_err_msg(&e));
@@ -1258,6 +1269,9 @@ int dxl_run_main(int argc, char **argv, const dxl_run_ui *ui, atomic_int *stop) 
     open_log(r, busy || handover_seen);
     if (resuming)
         dxl_log("the game handed back: %d%s", r->played.status, r->played.clean ? ", cleanly" : "");
+    if (args_profile)
+        dxl_log("the profile played, %s, opened: --profile=%s passed over at a hand-back", handed_profile,
+                args_profile);
 #else
     open_log(r, busy);
 #endif

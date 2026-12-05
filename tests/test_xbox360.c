@@ -8,12 +8,13 @@
  * a launch recorded, not made, and the launch data a start was given.
  *
  *   DXL_HANDBACK      the hand-over note, the hand-back read as a game's end,
- *                     the run resumed from it
+ *                     the run resumed from it, its end the profile played's
  *   DXL_ENGINE_PADS   the pad mappings put in a file, not a word
  *   launch_data       the engine's words, and the launch data's limit
  *   DXL_NAME_MAX      a profile's id held to FATX's 42 characters
  *   DXL_DXC_ALWAYS    DXController on whatever profile.ini says
- *   DXL_GAME_FOLDER   the first start's profile made from the Game folder
+ *   DXL_GAME_FOLDER   the first start's profile made from the Game folder,
+ *                     the Game and Mods folders made
  *   DXL_MODS_FOLDER   the mods found in the Mods folder
  *   DXL_ARGS_FILE     the launcher's words from its file
  *   DXL_NO_MSAA       anti-aliasing Off: the row's default, a preset's */
@@ -133,6 +134,9 @@ static void test_game_folder(void) {
     CHECK_INT(dxl_profile_exists(&r->session.profile), 0);
     CHECK_INT(first_run(r, NULL, NULL), DXL_RUN_EXIT_SCREEN);
     CHECK(r->opt.game == NULL);
+    /* The two folders made, an app unpacked from a release having neither */
+    CHECK_INT(dxl_path_is_dir(DXL_GAME_FOLDER), 1);
+    CHECK_INT(dxl_path_is_dir(DXL_MODS_FOLDER), 1);
 
     write_game(X360_DIR "/Game");
     CHECK_INT(first_run(r, NULL, NULL), 0);
@@ -435,6 +439,26 @@ static void test_resume(void) {
     char *copied = read_file(kept);
     CHECK_STR(copied, "the run's log\n");
     free(copied);
+    free(kept);
+    free(state);
+
+    /* DXLauncher.args naming another profile: the end recorded for the
+     * profile played, not the args' (a hand-back's own) */
+    r = new_run();
+    kept = dxl_path_join(r->session.profile.logs_dir, DXL_LASTRUN_LOG);
+    state = dxl_xstrdup(r->session.profile.state_dir);
+    handover_note(r, kept);
+    free_run(r);
+    scratch_write(state, "Running.ini", "");
+    char *lastrun = dxl_path_join(state, "LastRun.ini");
+    remove(lastrun);
+    given("hello\nready\nstatus 0\n");
+    char *other[] = { "DXLauncher", "--profile=elsewhere", NULL };
+    CHECK_INT(dxl_run_main(2, other, NULL, &stop), 0);
+    CHECK_INT(dxl_lastrun_load(&last, state), 0);
+    CHECK_INT(last.clean, 1);
+    CHECK(!scratch_exists(state, "Running.ini"));
+    free(lastrun);
     free(kept);
     free(state);
     given("");

@@ -115,7 +115,8 @@ start without, in any case: `System`'s `Core.u`, `Engine.u`, `Extension.u`,
 
 **On the console** the game is in one place, the Game folder beside the
 titles, `game:/Game`, where Port Ex Machina's deploy copies it
-(`DXL_GAME_FOLDER`): with no profile yet, the launcher's first start makes
+(`DXL_GAME_FOLDER`), and which the launcher's first start makes, with the
+Mods folder, where they are missing: with no profile yet, it makes
 `default` from there at once, as `--game` would, and opens Home, with no
 first run's pages, and nothing to find or choose (`src/app/run.c`). With no
 game there, the one page left says where the game goes -- the game's
@@ -250,7 +251,8 @@ marked; its buttons act on the one chosen, the row last focused:
 ## Mods
 
 **On the console** a player drops a mod's folder into the Mods folder beside
-the titles, `game:/Mods`, which deploy makes (`DXL_MODS_FOLDER`), and Home's
+the titles, `game:/Mods`, which deploy and the launcher's first start make
+(`DXL_MODS_FOLDER`), and Home's
 Mods lists them, the game's folder's too, each a switch
 (`src/screens/mods.c`): on, the mod is played from then on through a
 profile of its own, made at its first switch, at once, its name the mod's
@@ -284,7 +286,10 @@ A mod with native code of its own does not play
 and no rule by its files' names tells it from one that does: the engine
 tells. With an engine whose `--version` has `audit-natives`, Mods asks it of
 each mod it lists whose answer it does not have yet, one at a time, in the
-window's worker: `--audit-natives=<the mod's System>` and the game's folder
+window's worker: `--audit-natives=<the mod's System>`, `--ini=` the paths a
+profile of the mod would have (written in the launcher's cache, in its `audit` folder,
+so that a mod of several folders, GMDX's `HDTP` beside it, has its
+packages' imports found), and the game's folder
 ([DXEngine's options](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/ENGINE.md#running-it)),
 in 30 seconds at most, the engine stopped as the window goes. A mod whose
 packages declare natives the engine lacks, where a script of the mod's can
@@ -1360,9 +1365,6 @@ Changed:
 Each open in Port Ex Machina's
 [`bugs.md`](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md), by its ID:
 
-- **LCORE.45**: a mod made of several folders, its packages building on
-  another folder's, is not judged for native code of its own before its
-  profile is made.
 - **LUI.25**: xbdm's screenshot of the title started from the dashboard is
   the kernel's 640x480 buffer, not the page
   ([xsdk#6](https://github.com/xenosworks/xsdk/issues/6)); a UI script's

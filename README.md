@@ -110,13 +110,15 @@ engine alone `DXEngine-xbox360.zip` there and in
    `Hdd:\Apps\DeusEx` (over FTP, or from a USB drive by a file manager): the
    two titles, `DXLauncher.xex` and `DXEngine.xex`, with their files. It is
    `game:\` to them.
-2. The game in a `Game` folder made there: what a GOG or Steam install's
-   folder holds, its `System`, `Maps`, `Textures` and the rest, so that
-   `Game\System\DeusEx.exe` is there.
-3. Each mod in a folder of its own in a `Mods` folder made there.
-4. Start `DXLauncher.xex` from the dashboard. The console's video output
-   must be progressive, 720p or 1080p
+2. Start `DXLauncher.xex` from the dashboard once: it makes the `Game` and
+   `Mods` folders there and says where the game goes. The console's video
+   output must be progressive, 720p or 1080p
    ([the port's gotchas](ports/xbox360/README.md#gotchas)).
+3. The game in the `Game` folder: what a GOG or Steam install's folder
+   holds, its `System`, `Maps`, `Textures` and the rest, so that
+   `Game\System\DeusEx.exe` is there.
+4. Each mod in a folder of its own in the `Mods` folder.
+5. Start `DXLauncher.xex` again.
 
 The profiles, their settings, saves and screenshots are in the app's
 `DXLauncher` folder: copy that folder to back them up
