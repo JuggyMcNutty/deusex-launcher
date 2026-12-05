@@ -81,7 +81,8 @@ size_t dxl_session_mod_profiles(const dxl_session *s, const char *dir, char ids[
                                 size_t max);
 /* The engine's audit of a mod's natives (core/mods.h, dxl_mod_natives), for
  * an engine whose --version has audit-natives: its words, the session's
- * engine on the mod's System and the game's folder game_root, NULL-ended
+ * engine on the mod's System, the paths a profile of the mod would have
+ * (a --ini= the launcher's cache holds) and the game's folder game_root, NULL-ended
  * (core/argv.h's dxl_argv_free); and the audit run with them, in
  * DXL_AUDIT_TIMEOUT_MS at most, given up once *stop is set (NULL: never):
  * 0 with n its answer, else -1, n unknown -- an engine that failed, gave no

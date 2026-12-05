@@ -335,11 +335,14 @@ static void test_lan(void) {
     CHECK_INT(w.answered, 1);
     CHECK(strstr(w.status[0], "\\hostname\\Fake One\\") != NULL);
 
-    /* The other game's beacon, at its own place: its server never asked. */
+    /* The other game's beacon, at its own place: its server never asked.
+     * Its count from here: the system may have given it a port among the
+     * ten the first browse asked (bugs.md X.20). */
     snprintf(env, sizeof env, "127.0.0.1:%d", beacon_port[1]);
     dxl_env_set("DXL_LAN", env);
     dxl_browse_lan_init(&lan, 0, NULL);
     memset(&w, 0, sizeof w);
+    atomic_store(&b[1].asked, 0);
     CHECK_INT(dxl_browse(NULL, NULL, &lan, &fns, &w, NULL, &e), 0);
     CHECK_INT(atomic_load(&b[1].asked), 1);
     CHECK_INT(w.listed, 0);

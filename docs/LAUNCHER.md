@@ -290,7 +290,10 @@ A mod with native code of its own does not play
 and no rule by its files' names tells it from one that does: the engine
 tells. With an engine whose `--version` has `audit-natives`, Mods asks it of
 each mod it lists whose answer it does not have yet, one at a time, in the
-window's worker: `--audit-natives=<the mod's System>` and the game's folder
+window's worker: `--audit-natives=<the mod's System>`, `--ini=` the paths a
+profile of the mod would have (written in the launcher's cache, in its `audit` folder,
+so that a mod of several folders, GMDX's `HDTP` beside it, has its
+packages' imports found), and the game's folder
 ([DXEngine's options](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/ENGINE.md#running-it)),
 in 30 seconds at most, the engine stopped as the window goes. A mod whose
 packages declare natives the engine lacks, where a script of the mod's can
@@ -1337,9 +1340,6 @@ Changed:
 Each open in Port Ex Machina's
 [`bugs.md`](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md), by its ID:
 
-- **LCORE.45**: a mod made of several folders, its packages building on
-  another folder's, is not judged for native code of its own before its
-  profile is made.
 - **LPORT.17**: whether a game stalled by spruceOS's low-battery popup goes
   on once it is gone, whether the shutdown at 1% leaves the engine time to
   write the profile's inis, and what sleep and the MENU button do to a
