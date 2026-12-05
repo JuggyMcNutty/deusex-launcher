@@ -576,6 +576,26 @@ char *dxl_mod_rebased(const char *path, const char *from, const char *to) {
     return out;
 }
 
+dxl_ini *dxl_mod_audit_ini(const char *game_system_dir, const dxl_mod *m) {
+    char *game_ini = dxl_path_resolve_ci(game_system_dir, "DeusEx.ini");
+    char *def_ini = dxl_path_resolve_ci(game_system_dir, "Default.ini");
+    dxl_ini *from = NULL;
+    const char *tries[] = { m->ini, game_ini, def_ini };
+    for (size_t i = 0; i < sizeof tries / sizeof *tries && !from; i++) {
+        if (!tries[i]) continue;
+        from = dxl_ini_load(tries[i], NULL);
+        if (from && !dxl_ini_get(from, "Core.System", "Paths")) {
+            dxl_ini_free(from);
+            from = NULL;
+        }
+    }
+    free(game_ini);
+    free(def_ini);
+    if (!from) return NULL;
+    dxl_mod_set_paths(from, game_system_dir, m);
+    return from;
+}
+
 void dxl_mod_move_paths(dxl_ini *sys, const char *from, const char *to, const char *game_system_dir,
                         const dxl_mod *m) {
     size_t n = dxl_ini_get_all(sys, "Core.System", "Paths", NULL, 0);

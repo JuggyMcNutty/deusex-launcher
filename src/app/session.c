@@ -9,6 +9,7 @@
 #include "platform/trash.h"
 
 #include <errno.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -336,14 +337,48 @@ void dxl_session_mods(const dxl_session *s, const char *game_root, dxl_mod_list 
     }
 }
 
+/* The ini the audit of m reads its paths from, a profile's of m's
+ * (core/mods.h, dxl_mod_audit_ini), written in the launcher's cache, one a
+ * mod by its folder's hash; NULL where none is made, the audit then reading
+ * the game's (bugs.md LCORE.45). Caller frees. */
+static char *audit_ini(const dxl_session *s, const char *game_root, const dxl_mod *m) {
+    char *system_dir = game_root ? dxl_path_resolve_ci(game_root, "System") : NULL;
+    dxl_ini *ini = system_dir ? dxl_mod_audit_ini(system_dir, m) : NULL;
+    free(system_dir);
+    if (!ini) return NULL;
+    uint32_t hash = 2166136261u;
+    for (const unsigned char *c = (const unsigned char *)m->dir; *c; c++) hash = (hash ^ *c) * 16777619u;
+    char *dir = dxl_path_join(s->xdg.cache, "audit");
+    char name[32];
+    snprintf(name, sizeof name, "mod-%08x.ini", (unsigned)hash);
+    char *path = dxl_path_join(dir, name);
+    dxl_err e;
+    if (dxl_path_mkdirs(dir) != 0 || dxl_ini_save(ini, path, &e) != 0) {
+        dxl_log("mods: the audit of %s reads the game's paths: its own not written", m->dir);
+        free(path);
+        path = NULL;
+    }
+    free(dir);
+    dxl_ini_free(ini);
+    return path;
+}
+
 char **dxl_session_audit_argv(const dxl_session *s, const char *game_root, const dxl_mod *m) {
-    char **argv = dxl_xmalloc(4 * sizeof *argv);
+    char **argv = dxl_xmalloc(5 * sizeof *argv);
     size_t n = strlen(m->system_dir) + 20;
-    argv[0] = dxl_xstrdup(s->engine);
-    argv[1] = dxl_xmalloc(n);
-    snprintf(argv[1], n, "--audit-natives=%s", m->system_dir);
-    argv[2] = dxl_xstrdup(game_root);
-    argv[3] = NULL;
+    int k = 0;
+    argv[k++] = dxl_xstrdup(s->engine);
+    argv[k] = dxl_xmalloc(n);
+    snprintf(argv[k++], n, "--audit-natives=%s", m->system_dir);
+    char *ini = audit_ini(s, game_root, m);
+    if (ini) {
+        size_t len = strlen(ini) + 8;
+        argv[k] = dxl_xmalloc(len);
+        snprintf(argv[k++], len, "--ini=%s", ini);
+        free(ini);
+    }
+    argv[k++] = dxl_xstrdup(game_root);
+    argv[k] = NULL;
     return argv;
 }
 
