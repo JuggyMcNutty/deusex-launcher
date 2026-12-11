@@ -183,7 +183,7 @@ const dxl_setting dxl_settings_table[] = {
       .def = "1", .at = { CLIENT("ScreenFlashes", DXL_CODEC_BOOL) } },
     { .id = "graphics.gamma_shots", .page = "Graphics", .label = "Screenshots with the brightness",
       .help = "A screenshot as the screen shows it, brightness and all, not the scene as drawn.",
-      .kind = DXL_SET_BOOL, .def = "0", .at = { JSON(DXL_ES_GAMMA_SCREENSHOTS) }, .flags = DXL_SET_ADVANCED },
+      .kind = DXL_SET_BOOL, .def = "1", .at = { JSON(DXL_ES_GAMMA_SCREENSHOTS) }, .flags = DXL_SET_ADVANCED },
 
     /* ---- Audio -------------------------------------------------------------- */
     { .id = "audio.music_volume", .page = "Audio", .label = "Music", .help = "The music's volume.",

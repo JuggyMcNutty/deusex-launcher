@@ -5,7 +5,7 @@
     "Antialias": "Off",
     "Light": "Normal",
     "Gamma": "D3D9",
-    "GammaCorrectScreenshots": false,
+    "GammaCorrectScreenshots": true,
     "UseVSync": true,
     "Hdr": false,
     "HdrScale": 128,
